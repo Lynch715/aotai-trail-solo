@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>穿越鳌太线（单机版）</title>
+<style>
+:root{
+  --shihai:#6B7075; --wubai:#D9DCDE; --hong:#B03A2E;
+  --huang:#E3B23C; --yelan:#1E2A3A; --tailv:#7A8450;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0e141c;color:var(--wubai);font-family:"Songti SC","Noto Serif SC",serif;overflow:hidden;height:100vh;}
+#app{display:flex;height:100vh;}
+/* 左侧状态栏 */
+#hud{width:220px;background:rgba(20,28,40,.95);border-right:1px solid #2c3a4e;padding:16px 14px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;overflow-y:auto;}
+#hud h3{font-size:13px;color:#8fa0b5;letter-spacing:2px;font-weight:normal;}
+#dayline{font-size:15px;color:var(--wubai);}
+#locline{font-size:12px;color:#8fa0b5;line-height:1.5;}
+.bar{margin-top:2px;}
+.bar label{font-size:12px;color:#aab8c8;display:flex;justify-content:space-between;}
+.track{height:8px;background:#141c28;border:1px solid #2c3a4e;border-radius:4px;margin-top:3px;overflow:hidden;}
+.fill{height:100%;border-radius:3px;transition:width .5s,background .5s;}
+#f_tili .fill{background:#5f8a5f;} #f_tiwen .fill{background:#4f7fb0;}
+#f_bao .fill{background:#b08a4f;} #f_zhi .fill{background:#8a6fb0;}
+#f_gf .fill{background:var(--hong);}
+.cold .fill{background:#9fd0e8 !important;animation:shiver .15s infinite;}
+@keyframes shiver{0%{transform:translateX(0)}50%{transform:translateX(1px)}100%{transform:translateX(-1px)}}
+#invbtn{margin-top:auto;background:#1b2635;border:1px solid #2c3a4e;color:var(--wubai);padding:8px;cursor:pointer;font-family:inherit;font-size:13px;border-radius:4px;}
+#invbtn:hover{border-color:var(--huang);}
+#cluebtn{background:#1b2635;border:1px solid #2c3a4e;color:var(--huang);padding:8px;cursor:pointer;font-family:inherit;font-size:13px;border-radius:4px;}
+#cluebtn:hover{border-color:var(--huang);}
+#mapbtn,#sndbtn{background:#1b2635;border:1px solid #2c3a4e;color:var(--wubai);padding:8px;cursor:pointer;font-family:inherit;font-size:13px;border-radius:4px;}
+#mapbtn:hover,#sndbtn:hover{border-color:var(--huang);}
+#mappop{display:none;position:absolute;inset:4%;background:rgba(11,16,23,.97);border:1px solid #3a4c63;border-radius:8px;z-index:50;padding:20px;overflow-y:auto;text-align:center;}
+#mappop img{max-width:100%;border:1px solid #2c3a4e;border-radius:4px;}
+#stations{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;font-size:12px;}
+.stn{border:1px solid #2c3a4e;border-radius:12px;padding:3px 10px;color:#5a6878;}
+.stn.done{color:#8fa0b5;border-color:#3a4c63;}
+.stn.cur{color:var(--huang);border-color:var(--huang);animation:pulse 1.5s infinite;}
+.stn.exit{border-style:dashed;}
+#mappop .closebtn{margin-top:14px;background:none;border:1px solid var(--wubai);color:var(--wubai);padding:8px 30px;cursor:pointer;font-family:inherit;letter-spacing:4px;border-radius:2px;}
+#weatherline{font-size:13px;color:#aab8c8;}
+/* 主区域 */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;}
+#stage{flex:1;position:relative;background:#0e141c;min-height:0;}
+#bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 58%;display:none;}
+#porimg{position:absolute;right:1%;bottom:0;height:84%;max-width:46%;object-fit:contain;object-position:bottom;display:none;z-index:2;filter:drop-shadow(0 10px 30px rgba(0,0,0,.55));animation:porin .5s;}
+@keyframes porin{from{opacity:0;transform:translateX(14px)}to{opacity:1}}
+#scenephoto{position:absolute;right:4%;bottom:5%;height:min(76%,640px);max-width:42%;object-fit:cover;aspect-ratio:5/8;display:none;z-index:3;border:1px solid rgba(217,220,222,.58);border-radius:3px;box-shadow:0 18px 46px rgba(0,0,0,.62);transform:rotate(1.2deg);}
+#bgph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;}
+#bgph .phname{font-size:12px;color:rgba(217,220,222,.35);letter-spacing:1px;}
+#bgph .phloc{font-size:22px;color:rgba(217,220,222,.6);letter-spacing:6px;}
+#fogfx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2s;background:radial-gradient(ellipse at 50% 60%,rgba(217,220,222,.55),rgba(217,220,222,.15) 70%);}
+#vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(0,0,0,.55);transition:box-shadow 1.5s;}
+/* 文本与选项 */
+#panel{height:42%;min-height:300px;background:rgba(30,42,58,.92);border-top:1px solid #2c3a4e;padding:20px 34px;display:flex;flex-direction:column;overflow-y:auto;}
+#storytext{font-size:16px;line-height:1.9;color:#e8ecef;white-space:pre-wrap;animation:fadein .6s;}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+#choices{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+.choice{background:rgba(20,28,40,.8);border:1px solid #3a4c63;color:var(--wubai);padding:10px 16px;text-align:left;cursor:pointer;font-family:inherit;font-size:15px;border-radius:4px;transition:all .15s;}
+.choice:hover{border-color:var(--huang);background:rgba(40,54,74,.9);transform:translateX(4px);}
+.choice.danger{border-color:var(--hong);color:#e8b0a8;}
+.choice.locked{opacity:.45;cursor:not-allowed;}
+.choice .hint{font-size:12px;color:#8fa0b5;margin-left:8px;}
+#timerwrap{display:none;margin-top:12px;}
+#timerbar{height:6px;background:var(--hong);border-radius:3px;transition:width .1s linear;box-shadow:0 0 8px rgba(176,58,46,.6);}
+#timertext{font-size:12px;color:var(--hong);margin-bottom:4px;letter-spacing:2px;animation:pulse 1s infinite;}
+@keyframes pulse{50%{opacity:.5}}
+/* 商店 */
+#shop{display:none;position:absolute;inset:0;background:rgba(14,20,28,.97);z-index:20;padding:24px 30px;overflow-y:auto;}
+#shop h2{color:var(--huang);font-weight:normal;letter-spacing:4px;margin-bottom:4px;}
+#shopmeta{font-size:14px;color:#aab8c8;margin-bottom:14px;}
+#shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;}
+.item{background:rgba(30,42,58,.8);border:1px solid #2c3a4e;border-radius:5px;padding:10px 12px;font-size:13px;}
+.item b{color:var(--wubai);font-weight:normal;font-size:14px;}
+.itemicon{width:40px;height:40px;float:right;margin:0 0 4px 6px;border-radius:4px;border:1px solid #2c3a4e;background:#141c28;image-rendering:auto;}
+.item .meta{color:#8fa0b5;font-size:12px;margin:4px 0;}
+.item .desc{color:#aab8c8;font-size:12px;line-height:1.5;min-height:36px;}
+.item .ops{display:flex;gap:6px;margin-top:6px;align-items:center;}
+.item button{background:#1b2635;border:1px solid #3a4c63;color:var(--wubai);width:26px;height:26px;cursor:pointer;border-radius:3px;font-size:15px;}
+.item button:hover{border-color:var(--huang);}
+.item .cnt{min-width:20px;text-align:center;color:var(--huang);}
+#shopfoot{margin-top:18px;display:flex;gap:14px;align-items:center;}
+#shopfoot button{background:var(--yelan);border:1px solid var(--huang);color:var(--huang);padding:10px 26px;cursor:pointer;font-family:inherit;font-size:15px;letter-spacing:3px;border-radius:4px;}
+#shopwarn{color:var(--hong);font-size:13px;}
+/* 背包弹窗 */
+#invpop{display:none;position:absolute;left:230px;bottom:20px;background:rgba(20,28,40,.97);border:1px solid #3a4c63;border-radius:6px;padding:14px 18px;z-index:30;font-size:13px;max-width:340px;line-height:1.8;}
+/* 标题屏 & 结局 */
+.fullscreen{position:fixed;inset:0;z-index:40;background:#0b1017;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;}
+.fullscreen h1{font-size:42px;letter-spacing:14px;font-weight:normal;color:var(--wubai);margin-bottom:10px;}
+.fullscreen .sub{color:#8fa0b5;font-size:14px;letter-spacing:3px;margin-bottom:30px;}
+.fullscreen .warnbox{border:1px solid var(--hong);color:#c88880;font-size:13px;padding:12px 20px;max-width:560px;line-height:1.9;margin-bottom:30px;}
+.fullscreen button{background:none;border:1px solid var(--wubai);color:var(--wubai);padding:12px 40px;font-size:16px;letter-spacing:6px;cursor:pointer;font-family:inherit;border-radius:2px;margin:6px;}
+.fullscreen button:hover{border-color:var(--huang);color:var(--huang);}
+#endscreen{display:none;overflow-y:auto;justify-content:flex-start;padding-top:60px;}
+#endtitle{font-size:34px;letter-spacing:10px;margin-bottom:8px;}
+#endtitle.dead{color:var(--hong);}
+#endtitle.alive{color:var(--huang);}
+#endtext{max-width:640px;font-size:15px;line-height:2;color:#cdd6de;margin:20px 0;white-space:pre-wrap;text-align:left;}
+#endimgtip{display:none;color:#8292a5;font-size:12px;letter-spacing:2px;margin:0 0 4px;}
+#endlog{max-width:640px;text-align:left;font-size:12px;color:#7a8898;line-height:2;border-top:1px solid #2c3a4e;padding-top:14px;margin-bottom:14px;}
+#endreal{max-width:640px;font-size:12px;color:#8fa0b5;line-height:2;border:1px solid #2c3a4e;padding:12px 18px;text-align:left;margin-bottom:20px;}
+#endfinal{font-size:16px;letter-spacing:4px;color:var(--wubai);margin-bottom:26px;}
+#endstats{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:13px;color:#aab8c8;border:1px solid #2c3a4e;border-radius:4px;padding:10px 18px;margin:12px 0;max-width:640px;}
+#endstats b{color:var(--wubai);font-weight:normal;}
+#endach{max-width:640px;margin:6px 0 10px;text-align:center;font-size:13px;}
+.ach{display:inline-block;border:1px solid #3a4c63;border-radius:14px;padding:4px 12px;margin:3px;color:#8fa0b5;font-size:12px;}
+.ach.new{border-color:var(--huang);color:var(--huang);animation:achpop .5s;}
+@keyframes achpop{from{transform:scale(.6);opacity:0}}
+#achscreen{display:none;z-index:60;}
+#achlist{max-width:680px;text-align:left;font-size:13px;line-height:1.7;max-height:60vh;overflow-y:auto;margin-bottom:20px;}
+.achrow{border-bottom:1px solid #202b3a;padding:7px 4px;}
+.achrow b{font-weight:normal;color:#5a6878;}
+.achrow.got b{color:var(--huang);}
+.achrow span{color:#66748466;} .achrow.got span{color:#aab8c8;}
+@media (max-width:700px){
+  #app{flex-direction:column;height:100dvh;}
+  #hud{width:100%;height:146px;flex:none;border-right:0;border-bottom:1px solid #2c3a4e;padding:7px 10px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(18px,auto);gap:3px 7px;overflow:hidden;}
+  #hud h3{grid-column:span 6;font-size:11px;letter-spacing:1px;align-self:center;}
+  #dayline{grid-column:span 4;font-size:12px;text-align:right;align-self:center;}
+  #locline{grid-column:span 5;font-size:10px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #weatherline{grid-column:span 5;font-size:10px;text-align:right;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bar{grid-column:span 2;margin:0;min-width:0;}
+  .bar label{font-size:9px;gap:2px;}
+  .track{height:5px;margin-top:1px;}
+  #invbtn,#cluebtn,#mapbtn,#sndbtn{grid-column:span 5;height:27px;margin:0;padding:3px;font-size:11px;}
+  #main{flex:1;min-height:0;width:100%;}
+  #stage{min-height:230px;}
+  #panel{height:46%;min-height:260px;padding:13px 15px;}
+  #storytext{font-size:15px;line-height:1.75;}
+  .choice{font-size:14px;padding:9px 12px;}
+  #scenephoto{right:3%;bottom:3%;height:auto;width:31%;max-width:none;max-height:66%;}
+  #porimg{height:62%;max-width:52%;}
+  .fullscreen{padding:18px 16px;}
+  .fullscreen h1{font-size:28px;letter-spacing:7px;}
+  .fullscreen .sub{font-size:12px;margin-bottom:12px;}
+  .fullscreen .warnbox{font-size:11px;line-height:1.55;padding:8px 10px;margin-bottom:12px;}
+  .fullscreen button{padding:9px 24px;font-size:14px;}
+  #endscreen{padding-top:24px;}
+  #endtitle{font-size:25px;letter-spacing:6px;}
+  #invpop{left:10px;right:10px;bottom:10px;max-width:none;font-size:12px;}
+  #shopgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;}
+  .item .desc{min-height:0;}
+  #shop{padding:14px;}
+  #mappop{inset:2%;padding:12px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <h3>穿越鳌太线</h3>
+    <div id="dayline">第 — 天</div>
+    <div id="locline">—</div>
+    <div id="weatherline">—</div>
+    <div class="bar" id="f_tili"><label><span>体力</span><span class="v"></span></label><div class="track"><div class="fill"></div></div></div>
+    <div class="bar" id="f_tiwen"><label><span>体温</span><span class="v"></span></label><div class="track"><div class="fill"></div></div></div>
+    <div class="bar" id="f_bao"><label><span>饱食</span><span class="v"></span></label><div class="track"><div class="fill"></div></div></div>
+    <div class="bar" id="f_zhi"><label><span>理智</span><span class="v"></span></label><div class="track"><div class="fill"></div></div></div>
+    <div class="bar" id="f_gf"><label><span>高反</span><span class="v"></span></label><div class="track"><div class="fill"></div></div></div>
+    <button id="invbtn" onclick="toggleInv()">背包</button>
+    <button id="cluebtn" onclick="toggleClues()">证据 <span id="cluecount">0</span>/7</button>
+    <button id="mapbtn" onclick="toggleMap()">地图</button>
+    <button id="sndbtn" onclick="toggleSnd()">声音：开</button>
+  </div>
+  <div id="main">
+    <div id="stage">
+      <img id="bgimg" alt="">
+      <img id="porimg" alt="">
+      <img id="scenephoto" alt="林野的照片">
+      <div id="bgph"><div class="phloc"></div><div class="phname"></div></div>
+      <div id="fogfx"></div><div id="vignette"></div>
+      <div id="shop"></div>
+      <div id="invpop"></div>
+      <div id="mappop">
+        <div style="color:var(--huang);letter-spacing:4px;margin-bottom:10px;">鳌太线 · 手绘全图</div>
+        <img src="assets/ui_map.webp" alt="" onerror="this.style.display='none'">
+        <div id="stations"></div>
+        <button class="closebtn" onclick="toggleMap()">收起</button>
+      </div>
+      <div id="title" class="fullscreen">
+        <h1>穿越鳌太线</h1>
+        <div class="sub">中华龙脊 · 他进山，去找他的发小</div>
+        <div class="warnbox">本游戏基于真实线路资料改编。鳌太线自2018年起被官方明令禁止穿越，事故死亡率极高。游戏中的一切"攻略"均不构成任何现实指引——请勿模仿。</div>
+        <button onclick="startGame()">开 始</button>
+        <button onclick="toggleAch()" style="font-size:13px;padding:8px 24px;letter-spacing:3px;border-color:#3a4c63;color:#8fa0b5;">成就图鉴</button>
+      </div>
+      <div id="achscreen" class="fullscreen">
+        <h1 style="font-size:26px;letter-spacing:8px;">成就图鉴</h1>
+        <div class="sub" id="achmeta"></div>
+        <div id="achlist"></div>
+        <div class="sub" style="font-size:11px;">成就与图鉴在本次打开页面期间累积，关闭页面后重置</div>
+        <button onclick="toggleAch()">返 回</button>
+      </div>
+      <div id="endscreen" class="fullscreen">
+        <div id="endtitle"></div>
+        <img id="endimg" style="max-width:640px;width:80%;border:1px solid #2c3a4e;border-radius:4px;display:none;margin:10px 0" alt="">
+        <div id="endimgtip">点击图片切换画面</div>
+        <div id="endtext"></div>
+        <div id="endach"></div>
+        <div id="endstats"></div>
+        <div id="endlog"></div>
+        <div id="endreal"></div>
+        <div id="endfinal">山一直都在。下山，才是登山的完成。</div>
+        <div>
+          <button id="retrybtn" onclick="loadCheckpoint()">回到最近营地</button>
+          <button onclick="backToTitle()">回到标题</button>
+        </div>
+      </div>
+    </div>
+    <div id="panel">
+      <div id="storytext"></div>
+      <div id="timerwrap"><div id="timertext">立刻决定——</div><div id="timerbar"></div></div>
+      <div id="choices"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 引擎 ================= */
+const SC = {};
+function scene(id, def){ SC[id] = def; }
+
+let G = null, CHECKPOINT = null, timerHandle = null;
+/* ===== 程序生成音效（风声/心跳/点击），无素材依赖 ===== */
+let AC=null, windGain=null, windFilter=null, sndMuted=false, hbTimer=null, windLfo=null;
+function audioInit(){
+  if(AC)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    const len=2*AC.sampleRate, buf=AC.createBuffer(1,len,AC.sampleRate), dd=buf.getChannelData(0);
+    for(let i=0;i<len;i++)dd[i]=Math.random()*2-1;
+    const src=AC.createBufferSource(); src.buffer=buf; src.loop=true;
+    windFilter=AC.createBiquadFilter(); windFilter.type="lowpass"; windFilter.frequency.value=350;
+    windGain=AC.createGain(); windGain.gain.value=0;
+    src.connect(windFilter); windFilter.connect(windGain); windGain.connect(AC.destination);
+    src.start();
+    windLfo=setInterval(()=>{ if(!AC||sndMuted)return;
+      windFilter.frequency.linearRampToValueAtTime(180+Math.random()*520,AC.currentTime+2); },2000);
+  }catch(e){ AC=null; }
+}
+function weatherWind(){
+  if(!AC||!windGain)return;
+  const w=(G&&G.weather)||""; let v=0.02;
+  if(/暴风雪/.test(w))v=0.15; else if(/雷/.test(w))v=0.12; else if(/大风|狂风/.test(w))v=0.09;
+  else if(/雨/.test(w))v=0.06; else if(/雾/.test(w))v=0.04; else if(/夜|晴/.test(w))v=0.025;
+  if(sndMuted)v=0;
+  try{ windGain.gain.linearRampToValueAtTime(v,AC.currentTime+1.5); }catch(e){}
+}
+function sndBeat(){
+  if(!AC||sndMuted)return;
+  try{
+    const mk=(dt,f,g0)=>{ const o=AC.createOscillator(),g=AC.createGain();
+      o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(g0,AC.currentTime+dt);
+      g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dt+0.2);
+      o.connect(g); g.connect(AC.destination); o.start(AC.currentTime+dt); o.stop(AC.currentTime+dt+0.24); };
+    mk(0,52,0.30); mk(0.17,48,0.18);
+  }catch(e){}
+}
+function startHeartbeat(){ stopHeartbeat(); if(!AC||sndMuted)return; sndBeat(); hbTimer=setInterval(sndBeat,850); }
+function stopHeartbeat(){ if(hbTimer){ clearInterval(hbTimer); hbTimer=null; } }
+function sndClick(){
+  if(!AC||sndMuted)return;
+  try{ const o=AC.createOscillator(),g=AC.createGain();
+    o.type="triangle"; o.frequency.value=740;
+    g.gain.setValueAtTime(0.06,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.06);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime+0.07);
+  }catch(e){}
+}
+function toggleSnd(){
+  sndMuted=!sndMuted;
+  const b=document.getElementById("sndbtn"); if(b)b.textContent=sndMuted?"声音：关":"声音：开";
+  if(sndMuted){ stopHeartbeat(); if(windGain&&AC)try{windGain.gain.linearRampToValueAtTime(0,AC.currentTime+0.3);}catch(e){} }
+  else weatherWind();
+}
+/* 跨局元数据（本次打开页面期间有效） */
+const META={runs:0,ach:{},endings:{}};
+const TOTAL_ENDINGS=16;
+const ACH=[
+ {id:"first",n:"第一步",d:"完成任意一局"},
+ {id:"alive",n:"活着回来",d:"达成任意生还结局"},
+ {id:"daihui",n:"带他回家",d:"亲手找到林野，护送他下山"},
+ {id:"allclue",n:"全知者",d:"单局集齐全部7条证据"},
+ {id:"found",n:"第七条石槽",d:"在茫茫石海中亲手找到他"},
+ {id:"weijie",n:"山的答案",d:"达成结局《他还在山里》"},
+ {id:"yisheng",n:"一生只走一次",d:"达成结局《一生只走一次》"},
+ {id:"retreat",n:"知难而退",d:"在任意下撤机会中选择放弃穿越"},
+ {id:"savesu",n:"生死之交",d:"在暴风雪之夜救回苏晚"},
+ {id:"shanyuan",n:"山里的因果",d:"把口粮分给下撤的驴友"},
+ {id:"summit",n:"云海之约",d:"登顶拔仙台（3767m）"},
+ {id:"galaxy",n:"夜空收藏家",d:"在水窝子看一场银河"},
+ {id:"wolf",n:"老狼的名单",d:"集齐5条以上老狼留言"},
+ {id:"iron",n:"铁人",d:"通关且体温从未低于30"},
+ {id:"chef",n:"高山食堂",d:"单局吃满4顿热食"},
+ {id:"explorer",n:"见多识广",d:"单局遭遇3个以上随机事件"},
+ {id:"prepared",n:"未雨绸缪",d:"背着卫星电话走完全程"},
+ {id:"letter",n:"回信儿",d:"记得那个五号之前的约定"},
+ {id:"laozhou",n:"梁下等的人",d:"被老猎户的电话救回一条命"},
+ {id:"ghost",n:"石海亡魂",d:"永远留在了鳌太线上"},
+ {id:"perfect",n:"野哥",d:"全证据+救回苏晚+带他回家（完美结局）"}
+];
+function achCheck(endId,dead){
+  const c=[]; const has_=id=>(G.inv[id]||0)>0;
+  const t={first:true, alive:!dead, daihui:endId==="end_daihui"&&flag("foundYe"),
+   allclue:G.clues.length>=7, found:flag("foundYe"), weijie:endId==="end_weijie",
+   yisheng:endId==="end_yisheng",
+   retreat:["end_pingfan","end_quanfan","end_huozhe"].includes(endId),
+   savesu:flag("savedSu"), shanyuan:flag("shanyuan"), summit:flag("summit"),
+   galaxy:G.log.some(s=>s.includes("银河")), wolf:G.laolang>=5,
+   iron:!dead&&G.minTiwen>=30, chef:G.eatHot>=4, explorer:G.evCount>=3,
+   letter:flag("huixin")&&!flag("laorenAlerted"), laozhou:endId==="end_laozhou",
+   prepared:!dead&&has_("satphone"), ghost:dead,
+   perfect:endId==="end_daihui"&&G.clues.length>=7&&flag("savedSu")};
+  ACH.forEach(a=>{ if(t[a.id]&&!META.ach[a.id]){ META.ach[a.id]=true; c.push(a); } });
+  return c;
+}
+function toggleAch(){
+  const el=document.getElementById("achscreen");
+  if(el.style.display==="flex"){ el.style.display="none"; return; }
+  document.getElementById("achmeta").textContent=
+    "成就 "+Object.keys(META.ach).length+"/"+ACH.length+"　·　结局图鉴 "+Object.keys(META.endings).length+"/"+TOTAL_ENDINGS+"　·　已进行 "+META.runs+" 局";
+  document.getElementById("achlist").innerHTML=ACH.map(a=>
+    "<div class='achrow"+(META.ach[a.id]?" got":"")+"'><b>"+(META.ach[a.id]?"★ ":"☆ ")+a.n+"</b>　<span>"+a.d+"</span></div>").join("");
+  el.style.display="flex";
+}
+function backToTitle(){
+  document.getElementById("endscreen").style.display="none";
+  document.getElementById("title").style.display="flex";
+  G=null; CHECKPOINT=null;
+}
+
+function newState(){
+  return {
+    day:0, loc:"", alt:"", weather:"晴",
+    stats:{tili:100, tiwen:100, bao:100, zhi:100, gf:0},
+    money:2000, inv:{}, kg:0, flags:{}, log:[], laolang:0, clues:[], minTiwen:100, eatHot:0, evCount:0
+  };
+}
+function has(id){ return (G.inv[id]||0) > 0; }
+function take(id,n){ G.inv[id]=Math.max(0,(G.inv[id]||0)-(n||1)); }
+function give(id,n){ G.inv[id]=(G.inv[id]||0)+(n||1); }
+function flag(k){ return !!G.flags[k]; }
+function setf(k,v){ G.flags[k]=(v===undefined)?true:v; }
+function log(s){ G.log.push("D"+G.day+" · "+s); }
+
+function chg(o){
+  const s=G.stats;
+  for(const k in o){
+    if(k==="gf") s.gf=Math.max(0,Math.min(100,s.gf+o[k]));
+    else if(k in s) s[k]=Math.max(0,Math.min(100,s[k]+o[k]));
+  }
+  if(G.minTiwen!==undefined&&s.tiwen<G.minTiwen)G.minTiwen=s.tiwen;
+  updateHUD();
+}
+function deathCheck(){
+  const s=G.stats;
+  if(s.tiwen<=0) return "end_shiwen";
+  if(s.gf>=100) return "end_feishuizhong";
+  return null;
+}
+/* 扎营检查点 */
+function checkpoint(){ CHECKPOINT = JSON.parse(JSON.stringify(G)); }
+function loadCheckpoint(){
+  if(!CHECKPOINT){ location.reload(); return; }
+  G = JSON.parse(JSON.stringify(CHECKPOINT));
+  document.getElementById("endscreen").style.display="none";
+  go(G.sceneId);
+}
+
+function updateHUD(){
+  const s=G.stats;
+  document.getElementById("dayline").textContent = G.day===0 ? "行前" : "第 "+G.day+" 天";
+  document.getElementById("locline").innerHTML = G.loc + "<br>" + G.alt;
+  document.getElementById("weatherline").textContent = "天气：" + G.weather + "　负重：" + G.kg.toFixed(1) + "kg";
+  setBar("f_tili",s.tili); setBar("f_tiwen",s.tiwen); setBar("f_bao",s.bao); setBar("f_zhi",s.zhi); setBar("f_gf",s.gf);
+  const cc=document.getElementById("cluecount"); if(cc)cc.textContent=G.clues.length;
+  document.getElementById("f_tiwen").classList.toggle("cold", s.tiwen<30);
+  document.getElementById("vignette").style.boxShadow =
+    s.zhi<40 ? "inset 0 0 160px 90px rgba(0,0,10,.8)" : "inset 0 0 120px 40px rgba(0,0,0,.55)";
+}
+function setBar(id,v){
+  const el=document.getElementById(id);
+  el.querySelector(".fill").style.width=v+"%";
+  el.querySelector(".v").textContent=Math.round(v);
+}
+
+function toggleInv(){
+  const p=document.getElementById("invpop");
+  if(p.style.display==="block"&&p.dataset.mode!=="clue"){ p.style.display="none"; return; }
+  p.dataset.mode="inv";
+  let h="<b style='color:var(--huang)'>背包 "+G.kg.toFixed(1)+"kg　现金 ¥"+G.money+"</b><br>";
+  let any=false;
+  for(const id in G.inv){
+    if(G.inv[id]>0 && ITEMS[id]){ any=true; h+="<img src='assets/icon_"+id+".webp' style='width:18px;height:18px;vertical-align:-4px;margin-right:2px' onerror=\"this.style.display='none'\">"+ITEMS[id].name+(G.inv[id]>1?" ×"+G.inv[id]:"")+"　"; }
+  }
+  if(!any) h+="（空空如也）";
+  p.innerHTML=h; p.style.display="block";
+}
+
+function clearTimer(){ stopHeartbeat(); if(timerHandle){ clearInterval(timerHandle); timerHandle=null; }
+  document.getElementById("timerwrap").style.display="none"; }
+
+function go(id){
+  clearTimer();
+  document.getElementById("invpop").style.display="none";
+  const d=SC[id];
+  if(!d){ document.getElementById("storytext").textContent="[缺失场景: "+id+"]"; return; }
+  G.sceneId=id;
+  if(d.day!==undefined) G.day=d.day;
+  if(d.loc) G.loc=d.loc;
+  if(d.alt) G.alt=d.alt;
+  if(d.weather) G.weather=d.weather;
+  if(d.onEnter) d.onEnter();
+  const dead=deathCheck();
+  if(dead && !d.ending && !d.noDeath){ showEnding(dead); return; }
+  /* 背景 */
+  const img=document.getElementById("bgimg"), ph=document.getElementById("bgph");
+  if(d.bg){
+    const bgName=(typeof d.bg==="function")?d.bg():d.bg;
+    img.style.objectPosition=d.bgPos||"center 58%";
+    img.dataset.fb="";
+    img.src="assets/"+bgName+".webp";
+    img.onload=()=>{img.style.display="block";ph.style.display="none";};
+    img.onerror=()=>{
+      if(d.bgFallback&&!img.dataset.fb){ img.dataset.fb="1"; img.src="assets/"+d.bgFallback+".webp"; }
+      else{ img.style.display="none"; ph.style.display="flex"; }
+    };
+    img.style.display="none";
+    ph.style.display="flex";
+    ph.querySelector(".phloc").textContent=G.loc||"";
+    ph.querySelector(".phname").textContent="美术占位 · "+bgName;
+    ph.style.background=d.ph||"linear-gradient(180deg,#2a3542,#151d28)";
+  }
+  /* 林野只通过照片与回忆出现，不与常规立绘混用 */
+  const por=document.getElementById("porimg");
+  por.style.display="none"; por.dataset.asset="";
+  const porName = d.por ? ((typeof d.por==="function")?d.por():d.por) : null;
+  if(porName){
+    por.dataset.asset=porName;
+    por.src="assets/"+porName+".webp";
+    por.onload=()=>{ if(por.dataset.asset===porName) por.style.display="block"; };
+    por.onerror=()=>{ por.style.display="none"; };
+  }
+  const photo=document.getElementById("scenephoto");
+  photo.style.display="none"; photo.dataset.asset="";
+  if(d.photo){
+    const photoName=(typeof d.photo==="function")?d.photo():d.photo;
+    photo.dataset.asset=photoName;
+    photo.src="assets/"+photoName+".webp";
+    photo.onload=()=>{ if(photo.dataset.asset===photoName) photo.style.display="block"; };
+    photo.onerror=()=>{ photo.style.display="none"; };
+  }else{
+    photo.removeAttribute("src");
+  }
+  document.getElementById("fogfx").style.opacity = d.fog ? .8 : 0;
+  if(d.ending){ showEnding(id); return; }
+  /* 文本（长文本分页，营造阅读节奏） */
+  const txt = typeof d.text==="function" ? d.text() : d.text;
+  updateHUD();
+  const st=document.getElementById("storytext");
+  st.style.animation="none"; void st.offsetWidth; st.style.animation="";
+  const box=document.getElementById("choices"); box.innerHTML="";
+  const chs=(typeof d.choices==="function"?d.choices():d.choices)||[];
+  const visible=chs.filter(c=>!c.if||c.if());
+  weatherWind();
+  const lines=txt.split("\n");
+  if(d.timer||lines.length<=2){
+    st.textContent=txt;
+    renderChoices(d,visible);
+  }else{ /*wind-hook-marker*/
+    let page=1; const per=2;
+    const show=()=>{
+      st.textContent=lines.slice(0,page*per).join("\n");
+      box.innerHTML="";
+      if(page*per>=lines.length){ renderChoices(d,visible); }
+      else{
+        const b=document.createElement("button");
+        b.className="choice"; b.style.textAlign="center"; b.textContent="▼";
+        b.onclick=()=>{ page++; show(); };
+        box.appendChild(b);
+      }
+      document.getElementById("panel").scrollTop=1e6;
+    };
+    show();
+  }
+  document.getElementById("panel").scrollTop=0;
+}
+function renderChoices(d,visible){
+  const box=document.getElementById("choices"); box.innerHTML="";
+  visible.forEach(c=>{
+    const b=document.createElement("button");
+    b.className="choice"+(c.danger?" danger":"");
+    b.innerHTML=c.t+(c.hint?"<span class='hint'>"+c.hint+"</span>":"");
+    if(c.locked){ b.classList.add("locked"); b.onclick=null; }
+    else b.onclick=()=>chooseIt(c);
+    box.appendChild(b);
+  });
+  if(d.timer){
+    startHeartbeat();
+    const wrap=document.getElementById("timerwrap"), bar=document.getElementById("timerbar");
+    wrap.style.display="block";
+    let left=d.timer*1000; const total=left;
+    bar.style.width="100%";
+    timerHandle=setInterval(()=>{
+      left-=100; bar.style.width=(left/total*100)+"%";
+      if(left<=0){
+        clearTimer();
+        const c=visible[d.default||0];
+        if(c) chooseIt(c);
+      }
+    },100);
+  }
+}
+/* 证据/线索系统 */
+const CLUES={
+ cl_qidian:{n:"出发的背影",d:"老板娘记得林野：买了两罐气，话多，高兴得很，说是去见一个人。"},
+ cl_miao:{n:"白起庙的目击",d:"老羊倌半个月前见过背黄帐篷的后生，跟一个穿橙色冲锋衣的女娃搭伴，往导航架去了。"},
+ cl_sousao:{n:"中止的搜救",d:"搜救队在飞机梁抬下来一个失温的女驴友。另一个人搜了五天，只找到一顶空的黄帐篷。"},
+ cl_tiehe:{n:"铁盒登记条",d:"10月2日，林野：取暖宝宝两片，留气罐一罐。纪念碑之后，他还活着，还在走。"},
+ cl_kou:{n:"红漆箭头",d:"石海里他的登山扣缠着红手绳，石面上红漆箭头指向金字塔方向——他给自己或后来人留的路标。"},
+ cl_riji:{n:"日记·前半",d:"D5暴雪。同行的她失温。『睡袋给她了。我去追前面那支队伍，天亮前回来。等我。』——日记到此戛然而止。"},
+ cl_zhenxiang:{n:"最后一页",d:"雷公庙石缝，他面朝求援的方向。『腿不行了。她还活着，就值。陈屿，替我把杖插在拔仙台。』"}
+};
+function addClue(id){ if(!CLUES[id]||G.clues.includes(id))return; G.clues.push(id); updateHUD(); }
+const STATIONS=[["塘口村",0],["火烧坡",1],["药棚营地",1],["2900营地",1],["盆景园",2],["白起庙",2],["导航架·鳌山顶",2],["荞麦梁",2],["西跑马梁",3],["麦秸岭",3],["水窝子",3,"exit"],["纪念碑",4],["飞机梁",4],["2800营地",4],["金字塔",5],["太白梁",5],["东塬",5],["万仙阵",6],["雷公庙",6],["拔仙台",6],["大爷海",6],["下山七寺",7],["南塬村",7]];
+function toggleMap(){
+  const p=document.getElementById("mappop");
+  if(p.style.display==="block"){ p.style.display="none"; return; }
+  if(!G){ return; }
+  const cur=G.loc||"";
+  document.getElementById("stations").innerHTML=STATIONS.map(s=>{
+    const done=s[1]<G.day, today=s[1]===G.day;
+    const isCur=today&&(cur.includes(s[0].slice(0,2))||s[0].includes(cur.slice(0,2)));
+    let cls="stn"+(done?" done":"")+(isCur?" cur":(today&&!done?"":""))+(s[2]?" exit":"");
+    let tag=s[2]?"（下撤口）":"";
+    return "<span class='"+cls+"'>"+(done?"✓ ":"")+(isCur?"▶ ":"")+s[0]+tag+"</span>";
+  }).join("");
+  p.style.display="block";
+}
+function toggleClues(){
+  const p=document.getElementById("invpop");
+  if(p.style.display==="block"&&p.dataset.mode==="clue"){ p.style.display="none"; return; }
+  p.dataset.mode="clue";
+  let h="<b style='color:var(--huang)'>证据 "+G.clues.length+"/7</b><br>";
+  if(!G.clues.length)h+="（还没有任何线索。多问，多看。）";
+  G.clues.forEach(id=>{h+="<b>"+CLUES[id].n+"</b> — <span style='color:#aab8c8'>"+CLUES[id].d+"</span><br>";});
+  p.innerHTML=h; p.style.display="block";
+}
+/* 选择结果幕：点选后先呈现该选择的直接后果，再进入下一场景 */
+function chooseIt(c){
+  clearTimer(); sndClick();
+  if(c.do)c.do.call(c);
+  const dd=deathCheck();
+  const dest=dd||((typeof c.go==="function")?c.go():c.go);
+  if(dd){ go(dest); return; }
+  const r=(typeof c.r==="function")?c.r():(c.r||c._msg);
+  if(r) showResult(r,dest); else go(dest);
+}
+function showResult(txt,dest){
+  updateHUD();
+  const st=document.getElementById("storytext");
+  st.style.animation="none"; void st.offsetWidth; st.style.animation="";
+  st.textContent=txt;
+  const box=document.getElementById("choices"); box.innerHTML="";
+  const b=document.createElement("button");
+  b.className="choice"; b.style.textAlign="center"; b.textContent="▶ 继续";
+  b.onclick=()=>go(dest);
+  box.appendChild(b);
+  document.getElementById("panel").scrollTop=0;
+}
+/* 随机事件池：每次行军段有机会遭遇一个未见过的事件 */
+function evGo(next){
+  const pool=EV_POOL.filter(id=>SC[id]&&!G.flags["done_"+id]&&(!SC[id].cond||SC[id].cond()));
+  if(!pool.length||Math.random()<0.15) return next;
+  const id=pool[Math.floor(Math.random()*pool.length)];
+  setf("done_"+id); G.evNext=next; G.evCount++;
+  return id;
+}
+const EV_POOL=["ev_lingniu","ev_shuiyuan","ev_beibao","ev_wurenji","ev_luoshi","ev_shuipao","ev_duiwu","ev_qiguan","ev_xueying"];
+
+/* ================= 物资 ================= */
+const ITEMS={
+  tent:{name:"单人帐篷",price:400,kg:1.8,desc:"三季帐。没有它，鳌太的夜晚会直接教你做人。"},
+  bagDown:{name:"-15℃羽绒睡袋",price:600,kg:1.5,desc:"贵。但暴风雪之夜，它就是你的命。"},
+  bagCotton:{name:"-5℃棉睡袋",price:200,kg:2.2,desc:"便宜量足。海拔三千米的寒夜里，你会想起这句话。"},
+  pad:{name:"防潮垫",price:80,kg:0.4,desc:"隔绝地面的寒气。"},
+  shell:{name:"硬壳冲锋衣裤",price:350,kg:1.2,desc:"防风防雨。石海上的风像刀子。"},
+  down:{name:"羽绒服",price:300,kg:0.8,desc:"扎营后的保命衣。"},
+  crampon:{name:"冰爪",price:120,kg:0.8,desc:"五月和十月的鳌太都可能有冰。别赌。"},
+  poles:{name:"登山杖(对)",price:100,kg:0.5,desc:"第三条腿。下山时膝盖会感谢你。"},
+  lamp:{name:"头灯",price:60,kg:0.2,desc:"含备用电池。"},
+  stove:{name:"炉头",price:150,kg:0.3,desc:"烧热水、做热食。体温的主要恢复手段。"},
+  gas:{name:"气罐",price:30,kg:0.45,desc:"每罐约支撑2次热餐。",multi:true},
+  foodHot:{name:"冻干热食(天)",price:25,kg:0.5,desc:"需炉头+气罐。热乎的一口顶三口。",multi:true},
+  foodDry:{name:"干粮(天)",price:15,kg:0.6,desc:"压缩饼干+牛肉干。冷，但能活。",multi:true},
+  gps:{name:"手持GPS",price:800,kg:0.3,desc:"白雾石海里，它可能是唯一知道路在哪的东西。"},
+  satphone:{name:"卫星电话",price:1500,kg:0.5,desc:"全线无手机信号。这是唯一主动呼救的手段。"},
+  powerbank:{name:"充电宝",price:90,kg:0.4,desc:"手机轨迹导航的续命符。"},
+  medGf:{name:"高反药",price:60,kg:0.1,desc:"乙酰唑胺。高原反应的减速带。"},
+  firstaid:{name:"急救包",price:80,kg:0.5,desc:"绷带、止痛药、创可贴。"},
+  warmers:{name:"暖宝宝×10",price:40,kg:0.5,desc:"贴身的最后一点热。",multi:true},
+  gaiter:{name:"雪套",price:50,kg:0.3,desc:"防止雪灌进鞋里。湿脚是失温的开始。"},
+  socks:{name:"干袜×3",price:20,kg:0.1,desc:"永远留一双干的。"}
+};
+function calcKg(){ let k=0; for(const id in G.inv) if(ITEMS[id]) k+=ITEMS[id].kg*G.inv[id]; G.kg=k; }
+function foodCount(){ return (G.inv.foodHot||0)+(G.inv.foodDry||0); }
+function eat(hot){
+  if(hot&&(G.inv.foodHot||0)>0&&has("stove")&&(G.inv.gas||0)>0){ take("foodHot"); if(Math.random()<0.5)take("gas"); G.eatHot++; chg({bao:+35,tiwen:+15}); return "你烧了热水，冻干饭的热气糊在脸上。这是一天里最幸福的时刻。"; }
+  if((G.inv.foodDry||0)>0){ take("foodDry"); chg({bao:+25}); return "你就着凉水啃完压缩饼干。胃里沉甸甸的，但身上没暖起来。"; }
+  if((G.inv.foodHot||0)>0){ take("foodHot"); chg({bao:+15}); return "没有炉子，你干嚼冻干饭。像在吃泡沫。"; }
+  chg({bao:-20,zhi:-10}); return "背包里已经没有任何吃的了。你灌了几口凉水骗自己的胃。";
+}
+
+function openShop(){
+  const el=document.getElementById("shop");
+  el.style.display="block";
+  renderShop();
+}
+function renderShop(){
+  calcKg();
+  const el=document.getElementById("shop");
+  let h="<h2>塘口村 · 户外补给店</h2><div id='shopmeta'>预算 <b style='color:var(--huang)'>¥"+G.money+"</b>　背包负重 <b style='color:"+(G.kg>14?"var(--hong)":"var(--huang)")+"'>"+G.kg.toFixed(1)+"kg</b>（超过14kg每日额外耗体力）　口粮 "+foodCount()+" 天份</div><div id='shopgrid'>";
+  for(const id in ITEMS){
+    const it=ITEMS[id], n=G.inv[id]||0;
+    h+="<div class='item'><img class='itemicon' src='assets/icon_"+id+".webp' onerror=\"this.style.display='none'\"><b>"+it.name+"</b><div class='meta'>¥"+it.price+" · "+it.kg+"kg</div><div class='desc'>"+it.desc+"</div><div class='ops'>";
+    if(it.multi||n===0) h+="<button onclick=\"buy('"+id+"')\">＋</button>";
+    h+="<span class='cnt'>"+(n>0?n:"")+"</span>";
+    if(n>0) h+="<button onclick=\"sell('"+id+"')\">－</button>";
+    h+="</div></div>";
+  }
+  h+="</div><div id='shopfoot'><button onclick='closeShop()'>背起背包出发</button><span id='shopwarn'>"+shopWarn()+"</span></div>";
+  el.innerHTML=h;
+}
+function shopWarn(){
+  const w=[];
+  if(!has("tent"))w.push("没有帐篷");
+  if(!has("bagDown")&&!has("bagCotton"))w.push("没有睡袋");
+  if(foodCount()<5)w.push("口粮不足5天");
+  if(!has("shell"))w.push("没有冲锋衣");
+  return w.length?("⚠ "+w.join("、")+"——老板娘皱着眉看你"):"";
+}
+function buy(id){ const it=ITEMS[id]; if(G.money<it.price)return; G.money-=it.price; give(id); renderShop(); }
+function sell(id){ const it=ITEMS[id]; if(!(G.inv[id]>0))return; G.money+=it.price; take(id); renderShop(); }
+function closeShop(){
+  calcKg();
+  document.getElementById("shop").style.display="none";
+  log("采购完成：负重"+G.kg.toFixed(1)+"kg，剩余¥"+G.money+"，口粮"+foodCount()+"天");
+  go("p_shopdone");
+}
+
+function startGame(){
+  audioInit();
+  G=newState(); CHECKPOINT=null;
+  document.getElementById("achscreen").style.display="none";
+  document.getElementById("title").style.display="none";
+  go("p1");
+}
+function showEnding(id){
+  clearTimer();
+  const d=SC[id];
+  const es=document.getElementById("endscreen");
+  es.style.display="flex";
+  const t=document.getElementById("endtitle");
+  t.textContent="《"+d.title+"》";
+  t.className=d.dead?"dead":"alive";
+  const ei=document.getElementById("endimg"), tip=document.getElementById("endimgtip");
+  ei.style.display="none"; ei.onclick=null; ei.style.cursor="default"; tip.style.display="none";
+  const rawCg=typeof d.cg==="function"?d.cg():d.cg;
+  const cgs=Array.isArray(rawCg)?rawCg:(rawCg?[rawCg]:[]);
+  if(cgs.length){
+    let cgIndex=0;
+    const loadEndImage=()=>{
+      const cgName=cgs[cgIndex];
+      ei.dataset.fb=""; ei.src="assets/"+cgName+".webp";
+      ei.title=cgs.length>1?"点击切换画面（"+(cgIndex+1)+"/"+cgs.length+"）":"";
+      ei.onload=()=>{ei.style.display="block";};
+      ei.onerror=()=>{ if(d.cgFallback&&!ei.dataset.fb){ ei.dataset.fb="1"; ei.src="assets/"+d.cgFallback+".webp"; } else ei.style.display="none"; };
+    };
+    if(cgs.length>1){
+      ei.style.cursor="pointer"; tip.style.display="block";
+      ei.onclick=()=>{ cgIndex=(cgIndex+1)%cgs.length; loadEndImage(); };
+    }
+    loadEndImage();
+  }
+  document.getElementById("endtext").textContent=(typeof d.text==="function"?d.text():d.text);
+  let lg="—— 证据收集 "+G.clues.length+"/7 ——\n"+(G.clues.length?G.clues.map(id=>"· "+CLUES[id].n).join("\n"):"（无）")+"\n\n—— 你的选择时间线 ——\n"+G.log.join("\n");
+  if(G.laolang>=5&&d.laolangReveal!==false){
+    lg+="\n\n【隐藏剧情 · 老狼】你集齐了老狼的全部留言。最后一条写着：\"我儿子2017年走的鳌太，再没下来。九年，我劝住过十一个。半个月前那个叫林野的娃，我没劝住；你，我也没劝住。孩子，把他带回家——然后，别再来了。\"";
+  }
+  document.getElementById("endlog").textContent=lg;
+  document.getElementById("endreal").innerHTML="【真实的鳌太线】直线40余公里，实际徒步约170公里，需连翻17座3400m+山峰，约70%路段为石海。失温是头号死因。据《中国鳌太穿越事故调查报告》，2012–2017年累计失踪、死亡46人；2018年官方发布禁穿公告后，仍不断有人违规穿越遇难。";
+  document.getElementById("retrybtn").style.display = CHECKPOINT?"inline-block":"none";
+  /* 结算与成就 */
+  META.runs++; META.endings[id]=true;
+  const newAch=achCheck(id,!!d.dead);
+  const achEl=document.getElementById("endach");
+  achEl.innerHTML = newAch.length
+    ? "<div style='color:var(--huang);letter-spacing:2px;margin-bottom:4px'>— 新成就解锁 —</div>"+newAch.map(a=>"<span class='ach new'>★ "+a.n+"</span>").join("")
+    : "";
+  document.getElementById("endstats").innerHTML=
+    "<span>存活 <b>"+G.day+"</b> 天</span>"+
+    "<span>证据 <b>"+G.clues.length+"/7</b></span>"+
+    "<span>最低体温 <b>"+Math.round(G.minTiwen)+"</b></span>"+
+    "<span>热食 <b>"+G.eatHot+"</b> 顿</span>"+
+    "<span>遭遇事件 <b>"+G.evCount+"</b></span>"+
+    "<span>成就 <b>"+Object.keys(META.ach).length+"/"+ACH.length+"</b></span>"+
+    "<span>结局图鉴 <b>"+Object.keys(META.endings).length+"/"+TOTAL_ENDINGS+"</b></span>";
+}
+
+/* ================= 序章 ================= */
+scene("p1",{day:0,loc:"大学宿舍",alt:"海拔31m",bg:"bg_xu_01_sushe",photo:"char_linye_03_voice",ph:"linear-gradient(180deg,#1a2233,#0e141c)",
+text:"手机相册停在十三天前。\n最后一条语音是林野发来的：『兄弟！鳌山顶上居然有一格信号！等我下山，给你带块石头！』\n然后，是十三天的沉默。\n搜救进行到第五天，新闻的措辞从「全力搜寻」变成「持续关注」。昨天，官方通报只剩四个字：搜救中止。\n你和林野一起长大。他教你爬的第一棵树，替你挨的第一顿打。从小到大，山是他的命。\n他不会就这么没了。",
+choices:[
+ {t:"再听一遍那条语音",r:"你把音量调到最大。背景里全是风，他的声音又哑又亮。你听了七遍，直到能背出那阵风声的形状。",go:"p2"},
+ {t:"打开他的轨迹分享页",r:"轨迹停在飞机梁。红色的终点像一枚图钉，把他钉在海拔3480米的石海上。十三天了，图钉一动不动。",go:"p2"}
+]});
+
+scene("p2",{bg:"bg_xu_01_sushe",photo:"char_linye_01_candid",ph:"linear-gradient(180deg,#1a2233,#0e141c)",loc:"大学宿舍 · 深夜",
+text:"你翻到他出发前的最后一帖：《国庆鳌太，已约到伴，勿念》。\n下面盖了一百多楼。\n『3楼·一杆老烟枪：黄金周走鳌太？兄弟胆肥。祝顺利，别上新闻。』\n『17楼·云端漫步：求带！本人轻装日行四十公里不喘！』\n『18楼·一杆老烟枪：回楼上，鳌太上一天走不出十五公里。别闹。』\n『45楼·秦岭土著：劝退。上个月还在飞机梁救下来一个落单的，抬下来的时候人都木了。』\n『89楼·老狼：别走。非要走，把行程给我留一份。』\n林野回了老狼一个笑脸：『狼哥每次都这句，收到收到，行程私你～』\n那是他在网上留下的最后一句话。",
+choices:[
+ {t:"点开林野的主页，翻他的历史发帖",go:"p2b"},
+ {t:"直接私信老狼：「我是林野的发小。我要进山找他。」",do:()=>{G.laolang++;setf("laolangStart");log("联系上了神秘网友老狼");},r:"老狼秒回，只有一行：『搜救队翻过的区域，名单我有。你真要来，我把他给我的行程发你。』——这个素未谋面的ID，成了你唯一的向导。（老狼留言 1/7）",go:"p3"},
+ {t:"不求人。自己扒他的轨迹和相册",r:"你把他分享过的每条轨迹、每张照片存下来，拼出他的计划路线。凌晨四点，屏幕的光里，你按下了订票的确认键。",go:"p3"}
+]});
+
+scene("p2b",{bg:"bg_xu_01_sushe",photo:"char_linye_01_candid",ph:"linear-gradient(180deg,#1a2233,#0e141c)",loc:"大学宿舍 · 凌晨",
+text:"他的发帖记录，从三年前开始。\n《第一次背包就上瘾——太白大爷海二日记行》，照片里他笑得露出八颗牙。\n《南南线记行：捡了根好杖，缠了红绳，跟我兄弟手上那条一个色》。\n《攒钱买帐篷ing，黄色真好看，就它了》，下面他自己回复：『攒够了！下月提「新房」！』\n然后你看到最后一篇。三年前创建，一直没发出去的草稿——\n《带兄弟看云海计划》。\n点开。正文是空的。\n他存了三年，一个字都还没写，就想着要带你去了。",
+choices:[
+ {t:"私信老狼：「我是林野的发小。我要进山找他。」",do:()=>{G.laolang++;setf("laolangStart");setf("sawDraft");log("看到了那篇空草稿，随后联系上老狼");},r:"你截了那篇草稿的图，发给老狼，加了一句：我是他要带的那个兄弟。\n老狼这次隔了很久才回：『……行程发你了。到山里，别学他逞强。』（老狼留言 1/7）",go:"p3"},
+ {t:"关掉电脑。订票",do:()=>setf("sawDraft"),r:"你把那篇空草稿的截图设成了手机壁纸。凌晨四点，订票页面，确认。\n这次换我带你看，你等着。",go:"p3"}
+]});
+
+scene("p3",{bg:"bg_xu_01_sushe",ph:"linear-gradient(180deg,#1a2233,#0e141c)",loc:"大学宿舍 · 出发前夜",
+text:"出发前夜，妈妈打来电话。她也看了新闻——她认识林野，那孩子在你家吃过十年的饭。\n「妈知道你难受。可你千万别犯傻，啊？」\n你捏着手机。帐篷和睡袋的钱，还差一截。",
+choices:[
+ {t:"「放心妈，我就去成都散散心。」（撒谎）",do:()=>{setf("lied");log("向妈妈谎称去成都散心");},r:"挂了电话，你盯着天花板到天亮。这是你第一次对她撒这种谎——为了去做她最怕的事。",go:"p4"},
+ {t:"「妈……我想去找他。」（说实话）",do:()=>{setf("toldMom");G.money-=300;log("说了实话，妈妈以报警相逼，你退回了她的生活费");},r:"电话那头炸了，哭声和吼声一起砸过来。最后她说：你敢去，我就报警。你把她转来的生活费原路退了回去——这一趟，不能花她的钱。",go:"p4"},
+ {t:"先把家教尾款要回来再出发",hint:"+¥300，但晚半天出发",do:()=>{G.money+=300;setf("lateStart");log("多攒了300块，推迟半天出发");},r:"家长听说你要出远门，多给了五十：路上小心。你晚了半天——而山里的天气，从不等人。",go:"p4"}
+]});
+
+scene("p4",{bg:"bg_xu_02_huoche",por:"char_hunter",ph:"linear-gradient(180deg,#10161f,#1E2A3A)",loc:"K1362次列车 · 硬座",
+text:"绿皮火车哐当哐当往西开。车厢里一股泡面和橘子皮的味道，斜对角一桌人打扑克，输的人脑门上贴满了纸条。\n小推车挤过来：「花生瓜子矿泉水——腿收一下啊——」\n对面坐着个黑得发亮的老人，脚边卧着条土狗，狗下巴搁在他的解放鞋上。你把林野的照片调出来，攥在手心，攥了一路。\n老人看了你半天，忽然开口：「学生娃。去哪？」\n他把手里的烤馍掰了一半，递过来。",
+choices:[
+ {t:"把照片递过去：「大爷，见过他吗？半个月前，也是这趟车。」",do:()=>{setf("laoren");give("foodDry",1);log("向老猎户打听林野的下落");},go:"p4b"},
+ {t:"「旅游。」把照片收回口袋",r:"老人哦了一声，没再问，把馍又掰了一半喂狗。\n你盯着窗外的秦岭发呆——半个月前，林野趴在这扇窗上看的，是同一片山。他当时肯定兴奋得不行。",go:"p5"}
+]});
+
+scene("p4b",{bg:"bg_xu_02_huoche",por:"char_hunter",ph:"linear-gradient(180deg,#10161f,#1E2A3A)",loc:"K1362次列车 · 硬座",
+text:"老人把照片捧远了看，又凑近，眯起眼。\n「见过！就这娃！」他一拍大腿，狗都惊得抬了头，「大嗓门，帮乘务员抬了一路箱子，还偷喂我这狗半根火腿肠。」他咧嘴笑起来，随即笑容一点点收住了。\n「跟我夸他的新帐篷，黄的，攒了俩月钱买的。说去山里见个伴儿……」\n他把照片轻轻放回你手里，像放一件瓷器。\n「塘口老周他们搜了五天。娃，大爷跟你说句掏心窝子的——山里头，第七天以后，找的就不是人了。」\n车轮哐当哐当。你没接话，他也没催。过了三站地，他又开了口：\n「你不听劝。我看得出来。」",
+choices:[
+ {t:"「大爷……您以前，进过山？」",go:"p4c"},
+ {t:"「他是我发小。我必须去。」",r:"老人盯着你看了很久，长长叹了口气：「中。」\n他掏出个旧手机，翻盖的，非要你把号码存进去：「五号之前，给我回个信儿。不回，我就打给老周。」\n他存你号码用的备注是：找人的娃。",go:"p5"}
+]});
+
+scene("p4c",{bg:"bg_xu_02_huoche",por:"char_hunter",ph:"linear-gradient(180deg,#10161f,#1E2A3A)",loc:"K1362次列车 · 硬座",
+text:"老人没马上回答。他从怀里摸出烟袋，捏了撮烟丝，又想起是在车上，收了回去。\n「进过。打猎。那阵子还没禁枪，太白山里跑了二十年。」他低头挠狗的耳朵，「有个搭子，姓贺，我俩换命的交情。六几年冬天，追一头鹿，他非说翻过梁就能堵住。」\n「我在梁下等了他一夜。第二天雪停了，太阳白花花的——脚印都没给我留一个。」\n车厢的报站声响了一遍，他才继续：\n「我又进山找了三年。后来我爹拿绳子把我捆在炕上，说：山要留人，你搭进去十个也换不回一个。」\n他抬起头，眼睛浑浊，却看得你不敢躲：\n「四十年了，娃。我到今天都不知道我做错没做错——是不该去找那三年，还是不该停。」",
+choices:[
+ {t:"「……那您说，我该去吗？」",r:"老人摇摇头，又点点头：「我说啥都没用。你这个岁数，脚比脑子快。」\n他掏出翻盖手机，非要你存下号码：「五号之前给我回信儿。不回，我打给塘口老周。」\n顿了顿，又补一句：「找不找得着，都回来。听见没有？替那个姓贺的，也替你自己。」",do:()=>chg({zhi:+5}),go:"p5"},
+ {t:"沉默地给老人递上一瓶水",r:"老人接过水，没喝，在手里转了两圈。\n「中。不问了。」他把号码塞给你，「五号之前回信儿。大爷这辈子，不想再在梁下等第二个人。」\n狗把下巴搁回他的鞋面上。车过宝鸡，山越来越近了。",do:()=>chg({zhi:+3}),go:"p5"}
+]});
+
+scene("p5",{bg:"cg_xunren",bgFallback:"bg_xu_03_tangkou",ph:"linear-gradient(180deg,#4a5a66,#7A8450 130%)",loc:"太白县 · 塘口村",alt:"海拔1543m",
+text:"清晨的塘口村，雾气贴着屋顶。\n村口电线杆上贴着一张崭新的寻人启事，四角用透明胶缠了三层——怕风吹走。\n照片上林野咧着嘴笑，是他妈妈能找到的、他笑得最好看的一张。悬赏那一栏写着四个字：倾家荡产。\n补给店的玻璃门上，贴着同样的一张。你推门进去。",
+choices:[{t:"推门进去",go:"p5b"}]});
+
+scene("p5b",{bg:"bg_xu_04_shop",por:"char_shopkeeper",ph:"linear-gradient(180deg,#3a3226,#1E2A3A)",loc:"塘口村 · 户外补给店",
+text:"门上的铃铛叮当一响。\n店不大，货架却顶到天花板：气罐码得像炮弹，睡袋从地板摞到房梁。墙上挂着三面锦旗，都是救援队送的，最旧的那面已经褪成了粉色。\n玻璃柜台底下压着一层照片——历年在这儿出发的驴友，笑脸挤着笑脸。有几张的边角，折了黑角。\n老板娘从里屋出来，手里的火钳都没放下，上下打量你：「学生？」\n她给你倒了缸子热水：「先喝口。看你这脸色，从火车上就没吃好吧。」\n你接过缸子，眼睛却黏在门玻璃那张寻人启事上。她顺着你的目光看过去，又看回来。\n「……认识？」\n你没答。她也没追问，转身把火钳搁下：「先买东西。买齐了，再说话。」",
+choices:[{t:"开始采购物资",go:"p_shop"}]});
+
+scene("p_shop",{bg:"bg_xu_04_shop",ph:"linear-gradient(180deg,#3a3226,#1E2A3A)",loc:"塘口村 · 户外补给店",
+text:"（采购你的全部装备。预算有限——带得多冻不死，带得少走得动。）",
+onEnter:function(){ openShop(); },
+choices:[]});
+
+scene("p_shopdone",{bg:"bg_xu_04_shop",por:"char_shopkeeper",ph:"linear-gradient(180deg,#3a3226,#1E2A3A)",loc:"塘口村 · 户外补给店",
+onEnter:function(){ addClue("cl_qidian"); if(has("stove")&&(G.inv.gas||0)<2){ give("gas"); setf("gasGift"); } if(has("bagCotton")&&!has("bagDown")) give("warmers",2); },
+text:function(){
+  let t="你把背包立在柜台上。老板娘绕出柜台，一件一件过你买的东西，像老师收作业。";
+  if(has("bagDown")) t+="\n「羽绒睡袋，行，会买。」";
+  else if(has("bagCotton")) t+="\n她捏了捏那条棉睡袋，眉头拧起来：「就这条棉的？梁上夜里零下十五度。」她看你不松口，从货架上抽了两片暖宝宝塞进侧袋：「贴身放。别省。」";
+  else t+="\n「睡袋呢？」她声音都变了，「你打算靠火气睡石头？」";
+  if(has("crampon")) t+="\n「冰爪带了，懂行。十月的阴坡挂冰，全指着它。」";
+  else t+="\n「没拿冰爪？」她指了指墙上最旧的那面锦旗，「那面旗，就是从冰坡底下抬上来的人家里送的。」";
+  if(has("satphone")) t+="\n她看到卫星电话，愣了一下，难得点了头：「这东西，贵有贵的道理。去年那几个娃要是带了……能少埋两个。」";
+  if(flag("gasGift")) t+="\n她往你包里多塞了一罐气：「算我送的。热水就是命，别跟我推。」";
+  t+="\n清点完，她没急着收钱。她隔着柜台看了你一会儿，开了口：\n「你是来找那个娃的吧。」\n她朝门上的寻人启事抬了抬下巴：「半个月前，他就站你这个位置，也这么把包立在柜台上。买了两罐气，话多，高兴得很——说去见个伴儿，网上约的，还给我看人家发的路线图，喜滋滋的。」\n「他妈在村里守了八天。白天在村口站着，晚上就睡我这店里的行军床。前天才被亲戚硬架回去的。」\n她把找零按在柜台上，手没松开：\n「娃。搜救队都撤了。你一个人进去，是多搭一条命。你懂不懂？」";
+  return t;
+},
+choices:[
+ {t:"「阿姨，他是我发小。我得去。」",do:()=>log("谢绝劝阻，为找林野踏上鳌太"),r:"老板娘不说话了，站在柜台后面看了你好一会儿。然后她转身进了里屋，翻箱倒柜响了半天。\n出来时，她往你侧袋塞了一包卤鸡蛋，又把一张字条按在你手心里：「塘口老周，救援队的，我表弟。他电话你记牢……唉。」\n她把后半句话咽了回去，最后只说：「到了那一步，别犹豫，能打就打。阿姨在村里，等你们俩的消息。」\n俩。她说的是俩。",go:"d1_1"},
+ {t:"「……也许，我该等官方的消息。」（放弃）",go:"end_pingfan"}
+]});
+
+scene("d1_1",{day:1,loc:"塘口村外 · 封禁警示牌",alt:"海拔1700m",weather:"夜·晴",bg:"bg_d1_01_jingshipai",ph:"linear-gradient(180deg,#0b1017,#1a2530)",
+text:"为了避开巡查，你选择夜里上山。\n手电光扫过那块红色警示牌：\"禁止一切'鳌太穿越'活动——违者依法处罚\"。铁丝网被前人剪开一道口子，边缘挂着一小片蓝色雨衣碎布。\n身后是村庄的灯火，身前是完全的黑。",
+choices:[
+ {t:"弯腰钻过铁丝网，抓紧赶路",r:"铁丝在背包上刮出刺啦一声。跨过去的那一步很轻——轻得不像同时跨过了一条法规和一条生死线。",do:()=>{chg({tili:-5});log("夜穿封禁警示牌，正式踏上鳌太线");},go:"d1_2"},
+ {t:"对着警示牌拍张照再走",do:()=>{chg({tili:-5,zhi:+5});setf("photo");log("在警示牌前拍照留念");},go:"d1_1b"}
+]});
+
+scene("d1_2",{loc:"上山小径 · 树林",alt:"海拔1900m",por:"char_patrol",bg:"bg_d1_01_jingshipai",ph:"linear-gradient(180deg,#0b1017,#141c28)",timer:10,default:0,
+text:"走出不到一小时，山下传来发动机声——两道手电光柱正沿着小径上来，还有对讲机的电流杂音。\n巡查队。\n光柱越来越近，你的心跳到了嗓子眼。",
+choices:[
+ {t:"闪进灌木丛，趴下屏住呼吸",r:"腐叶的潮气渗进衣领。手电光从头顶两米处扫过去，停了一下——又移开了。走吧，大晚上的谁上来。脚步声远了，你才发现手里攥着一把泥。",do:()=>{chg({tili:-5});log("躲过了巡查队");},go:"d1_3"},
+ {t:"往密林深处狂奔",danger:true,do:()=>{chg({tili:-15});setf("ankle");log("逃跑时踩空崴了脚踝");},go:"d1_2b"},
+ {t:"站在原地，迎着手电光走过去（自首）",go:"end_quanfan"}
+]});
+
+scene("d1_2b",{loc:"密林深处",alt:"海拔2000m",bg:"bg_d1_02_huoshaopo",ph:"linear-gradient(180deg,#141c28,#232e28)",
+text:function(){
+  let t="你在黑暗里连滚带爬，一脚踩进树坑，脚踝传来一阵钻心的疼。\n手电光在远处晃了几圈，骂骂咧咧地退回去了。";
+  if(has("firstaid")){ t+="\n你摸出急救包，就着头灯缠紧绷带。还好，能走。"; }
+  else{ t+="\n没有急救包。你只能用一只袜子勒住脚踝。每走一步都在提醒你它的存在。"; }
+  return t;
+},
+choices:[{t:"咬牙继续",do:()=>{ if(has("firstaid")){take("firstaid");setf("ankle",false);log("用急救包处理了脚伤");} else chg({tili:-5}); },go:"d1_3"}]});
+
+scene("d1_3",{loc:"火烧坡",alt:"海拔1900→2700m",weather:"晴",bg:"bg_d1_02_huoshaopo",ph:"linear-gradient(180deg,#5a6a76,#7A8450 140%)",
+text:function(){
+  let t="天亮了。火烧坡——鳌太第一道下马威，一面看不到头的陡坡，八公里拔升一千多米。\n太阳越爬越高，背包带勒进锁骨。你的影子缩成一小团。";
+  if(G.kg>14) t+="\n背包沉得像背着另一个人。每一步，肩膀都在抗议。";
+  return t;
+},
+onEnter:function(){ chg({tili:G.kg>14?-25:-18, bao:-15}); if(flag("ankle")) chg({tili:-8}); },
+choices:[
+ {t:"匀速慢走，一小时休息十分钟",r:"你给自己定了规矩：三步一吸，三步一呼。坡还是那个坡，但你和它讲和了。三小时后回头，塘口村已经缩成一枚纽扣。",do:()=>{chg({tili:-5});log("稳扎稳打翻上火烧坡");},go:()=>evGo("d1_4")},
+ {t:"猛冲上去，天黑前多赶点路",r:"你超过了自己定的每个小目标，也透支了不该动的储备。到坡顶时你干呕了两次，太阳穴一跳一跳——高原在提醒你它的存在。",danger:true,do:()=>{chg({tili:-15,gf:+18});log("硬冲火烧坡，太阳穴开始突突地跳");},go:()=>evGo("d1_4")}
+]});
+
+scene("d1_4",{bgPos:"center 82%",loc:"药棚营地",alt:"海拔2900m",weather:"晴",por:"char_suwan_01_normal",bg:"bg_d1_03_yaopeng",ph:"linear-gradient(180deg,#41506b,#1E2A3A)",
+text:"黄昏抵达药棚营地。空地另一头已经扎了一顶橙色帐篷，主人正把晾着的袜子收进去——短马尾，橙色冲锋衣，装备是老手的成色。\n她看见你，目光在你背包侧面停了一秒。那里挂着一截磨旧的红手绳——林野编的，你们一人一条。\n「独行？」她收回目光，声音很稳，「我叫苏晚。前面梁上不好走，要不要搭个伴？」",
+choices:[
+ {t:"「好啊，正好有个照应。」（组队）",do:()=>{setf("suwan");chg({zhi:+10});log("与独行女驴友苏晚组队");},r:"苏晚笑了一下，从帐篷里摸出块巧克力抛过来：「那说好了啊。不过丑话说前头——山上不许逞英雄。累了就说累，冷了就说冷，别硬撑。我见过太多人，嘴上说没事没事，最后出事的都是他们。」\n她说这话的时候没笑，也没再看你的背包。但你总觉得，她刚才那一眼，看的不是背包。",go:"d1_camp"},
+ {t:"「谢了，我习惯一个人走。」（独行）",do:()=>{setf("solo");log("婉拒了苏晚，选择独行");},r:"她也没多劝，耸了耸肩：「行吧。每个人有每个人的走法。」\n她弯腰去拉帐篷拉链，忽然又回过头，看了一眼你侧包上的红手绳，张了张嘴——最后只说：「反正水窝子之前，咱们的路是同一条。真遇上事了，别嘴硬，扯开嗓子喊。山里，听得见。」",go:"d1_camp"}
+]});
+
+function campChoices(nextId, extra){
+  const base=[
+   {t:"烧热水，做顿热乎的",hint:"需炉头+气罐+冻干热食",
+    if:()=>has("stove")&&(G.inv.gas||0)>0&&(G.inv.foodHot||0)>0,
+    do:function(){ this._msg=eat(true); },go:()=>nextId},
+   {t:"啃干粮对付一口",do:function(){ this._msg=eat(false); },go:()=>nextId},
+   {t:"什么也不吃，倒头就睡",r:"你困得连拉开食品袋的力气都不想花。半夜胃疼醒了一次——身体在记账，迟早要还。",danger:true,do:()=>chg({bao:-15,tili:+5}),go:()=>nextId}
+  ];
+  return extra?extra.concat(base):base;
+}
+function campNight(){
+  /* 夜间结算：帐篷/睡袋/防潮垫 */
+  if(!has("tent")) chg({tiwen:-35,zhi:-10});
+  else if(flag("tentDamaged")) chg({tiwen:-15});
+  if(has("bagDown")) chg({tiwen:+32,tili:+45});
+  else if(has("bagCotton")) chg({tiwen:+18,tili:+40});
+  else chg({tiwen:-20,tili:+25});
+  if(!has("pad")) chg({tiwen:-6});
+  if(has("down")) chg({tiwen:+6});
+  chg({bao:-15});
+  if(flag("blister")) chg({tili:-6});
+  if(flag("ribHurt")) chg({tili:-6,zhi:-3});
+  if((G.inv.medGf||0)>0&&G.stats.gf>30){ take("medGf"); chg({gf:-25}); }
+}
+
+scene("d1_camp",{bgPos:"center 74%",loc:"药棚营地 · 夜",alt:"海拔2900m",bg:"bg_d1_04_2900camp",ph:"linear-gradient(180deg,#0b1220,#1E2A3A)",
+text:function(){
+  let t="夜里气温骤降。头顶的星河亮得吓人，银河像一道裂缝横在山脊上方。";
+  if(flag("suwan")) t+="\n苏晚的炉头呼呼地响，她分了你半杯热可可：\"明天翻鳌山，是第一道坎。睡吧。\"";
+  else t+="\n远处橙色帐篷的灯很快熄了。整座山只剩下风声，和你自己的呼吸。";
+  if(!has("tent")) t+="\n你没有帐篷。裹着所有能穿的衣服缩在岩石背风处——这将是漫长的一夜。";
+  return t;
+},
+onEnter:function(){ campNight(); checkpoint(); },
+noDeath:false,
+choices:function(){ return campChoices("n1"); }});
+
+/* ================= D2 鳌山之巅 ================= */
+scene("d2_1",{day:2,loc:"盆景园",alt:"海拔3200m",weather:"晴·大风",bg:"bg_d2_01_penjing",ph:"linear-gradient(180deg,#8a97a3,#6B7075)",
+text:function(){
+  let t="清晨出发，穿过\"盆景园\"——千百株矮松被高山的风修剪成盆景的形状，云雾从脚下的沟壑里翻涌上来。\n第一次，你觉得这条线值得。";
+  if(flag("suwan")) t+="\n苏晚举着相机替你拍了张照：\"笑一个。到了纪念碑那儿，可就笑不出来了。\"";
+  return t;
+},
+onEnter:function(){ chg({tili:-12,bao:-10,zhi:+8}); },
+choices:[{t:"继续，往白起庙方向",go:()=>evGo("d2_2")}]});
+
+scene("d2_2",{loc:"白起庙",alt:"海拔3300m",weather:"晴转多云",por:"char_shepherd_01_normal",bg:"bg_d2_02_baiqimiao",ph:"linear-gradient(180deg,#7d8891,#4a5560)",
+text:"中午到达白起庙——几堵残破的石墙，供着一尊模糊的神像，墙缝里塞满过路驴友的烟和硬币。\n一个老羊倌靠墙坐着抽旱烟，脚边卧着十几只羊。他眯眼打量你：\n「后山起黑云喽。娃，在庙里避半天，明儿一早再翻梁。」\n你抬头看天：明明是晴的。",
+choices:[
+ {t:"掏出照片：「大爷，半个月前，见过他吗？」",go:"d2_2b"},
+ {t:"听劝，在白起庙避半天",do:()=>{setf("tingquan");chg({tili:+15,bao:-8});log("听了老羊倌的话，在白起庙多歇半天");},r:"老羊倌见你卸包，咧开没剩几颗牙的嘴笑了。半天里他教你看云：铁砧子云，雹；鱼鳞天，风。山不会突然翻脸，是人不识她的脸色。",go:"d2_3"},
+ {t:"「大爷，天挺好的。」谢过继续走",do:()=>log("没理会老羊倌的警告"),r:"老羊倌没拦你，只把旱烟在鞋底磕了磕：后生，山里的天，说的不算，看的才算。你走出很远回头，他还坐在残墙下，望着你的方向。",go:"d2_3"}
+]});
+
+scene("d2_2b",{loc:"白起庙",alt:"海拔3300m",por:"char_shepherd_02_gazing",bg:"bg_d2_02_baiqimiao",ph:"linear-gradient(180deg,#7d8891,#4a5560)",
+onEnter:function(){ addClue("cl_miao"); },
+text:"老羊倌捏着照片，眯眼看了半晌，又往远处挪了挪，借着天光再看。\n「见过，见过。背个黄帐篷，大嗓门，隔着两道梁都听得见他笑。」他咂了口旱烟，「跟我讨水喝，还非要给我这群羊拍照。说是回去给他兄弟看——说他那兄弟胆子小，长这么大没见过羊上悬崖。」\n你的喉咙一下子哽住了。\n他朝北边抬了抬下巴：「后来跟一个女娃搭了伴，穿一身橙的。俩人有说有笑，往导航架去喽。」\n他把照片还给你，旱烟在鞋底磕了磕，声音低下去：\n「后生。听大爷说句实话——你找的这个人，半个月喽。山里的半个月。」",
+choices:[
+ {t:"听劝，在白起庙避半天",do:()=>{setf("tingquan");chg({tili:+15,bao:-8});log("听了老羊倌的话，在白起庙多歇半天");},r:"老羊倌不再说找人的事，只教你看云：铁砧子云，雹；鱼鳞天，风。临走他塞给你一把炒豆：山里头，能多一口是一口。",go:"d2_3"},
+ {t:"等不了。谢过大爷，立刻追",do:()=>log("急着追线索，没理会天气警告"),r:"「哎——」老羊倌在你身后喊了一声，又咽了回去。你走出很远回头，他还坐在残墙下，摇了摇头。",go:"d2_3"}
+]});
+
+scene("d2_3",{loc:"导航架 · 鳌山山顶",alt:"海拔3476m",weather:"大风",bg:"bg_d2_03_daohangjia",ph:"linear-gradient(180deg,#9aa5ae,#6B7075)",
+text:function(){
+  let t="鳌山山顶。一座锈红色的铁质导航架立在平坦的石坪上，挂着的经幡被风撕成布条，抽打着空气。\n手机突然震动——这里竟然有一格信号！几十条消息涌进来。";
+  if(G.laolang>=1&&!flag("ll2")){ setf("ll2"); t+="\n\"老狼\"发来新消息：\"他给我的行程核过了：D3水窝子。之后，轨迹中断。那是最后的下撤口——他没有下。你到了那里，替我看看他有没有留下字。\"（老狼留言 2/7）"; G.laolang++; }
+  return t;
+},
+onEnter:function(){ if(!flag("d23in")){ setf("d23in"); chg({tili:-15,bao:-8,tiwen:-8}); } },
+choices:[
+ {t:"先给火车上的大爷发条短信",hint:"「五号之前给我回个信儿」",if:()=>flag("laoren")&&!flag("huixin"),
+  do:()=>{setf("huixin");chg({zhi:+5});log("给老猎户回了信");},
+  r:"『大爷，我上山了。一切都好。五号前一定再给您报平安。』\n回复几乎是秒到，一看就是拼音打的，标点全无：\n『好 娃 记住你说的 馍不够就省着吃 狗想你了』\n最后那句不知道是不是误触。你笑了一下，眼睛有点酸。风从导航架的铁架子里穿过去，呜呜地响。",
+  go:"d2_3"},
+ {t:"发一条带定位的寻人扩散帖：「找他。鳌山。」",do:()=>{setf("pyq");chg({zhi:+10});log("在鳌山顶发了带定位的寻人扩散帖");},go:"d2_3b"},
+ {t:"只给家里发一句\"一切都好\"",r:"妈妈几乎是秒回：好。就一个字。你盯着它看了很久——她一定是握着手机，等了整整两天。",do:()=>{setf("baoping");chg({zhi:+5});log("给家人报了平安");},go:()=>flag("laolangStart")?"d2_3w":"d2_4"},
+ {t:"关机省电，一秒也不停留",r:"屏幕暗下去前，你瞥见几十条未读。你按灭了它们。山上的规矩很简单：电量是命，感情是下山以后的事。",do:()=>log("在山顶果断关机省电"),go:"d2_4"}
+]});
+
+scene("d2_3w",{loc:"导航架 · 鳌山山顶",alt:"海拔3476m",weather:"大风",bg:"bg_d2_03_daohangjia",ph:"linear-gradient(180deg,#9aa5ae,#6B7075)",
+text:"你想起老狼。信号还剩一格。\n『到导航架了。』你打出这行字。\n回复来得快得像他一直握着手机等：\n『嗯。体感怎么样？头疼没有？』\n『手指麻不麻？风几级？』\n『干粮按顿吃，别省。』\n一连串。比你妈问得还细。",
+choices:[
+ {t:"「老狼。林野出发前，都跟您聊过什么？」",do:()=>chg({zhi:+3}),
+  r:"这次，回复隔了很久。\n『他问过我一个问题。』\n『他问：狼哥，要是山上同伴走不动了，该怎么办？』\n『我说：那就都别走。』\n『他回了我一个笑脸。』\n你盯着屏幕上这个转述的笑脸，看了很久。风把经幡抽得啪啪响。",go:"d2_4"},
+ {t:"「您到底是谁？为什么守着论坛劝人？」",
+  r:"『一个老头。』\n『闲的。』\n你以为聊天到此为止了。几秒后，又跳出来一条：\n『走你的路，盯你的天，省你的电。』\n『到水窝子，再说话。』",go:"d2_4"},
+ {t:"「一切都好。省电，先关机了。」",
+  r:"『嗯。』\n一个字。你正要关机，屏幕又亮了一下：\n『每天这个点，没信号就把要说的话存进草稿。下山一起发。』\n『人得有惦记，才走得回来。』",go:"d2_4"}
+]});
+
+scene("d2_4",{loc:"荞麦梁下",alt:"海拔3400m",weather:"——",bg:"bg_d2_04_qiaomai",ph:"linear-gradient(180deg,#75808a,#4a5560)",
+text:function(){
+  if(flag("tingquan")) return "因为多歇了半天，你翻过荞麦梁时天色已晚，但天气始终晴好。\n远处的云团在另一道山梁上炸开——冰雹砸在别处的石海上，白茫茫一片。你后背发凉：如果没听那位老人的话，此刻你就在那片白色里。";
+  return "翻荞麦梁到一半，天\"啪\"地一声黑了。\n黑云从背后的沟壑里扑上来，冰雹毫无预兆地砸下，指甲盖大的冰粒打在石头上四处乱蹦。你抱头躲进两块巨石的夹缝，听着帐篷外袋被砸出闷响。\n二十分钟后云开了，仿佛什么都没发生。你的帐篷杆被砸裂了一节。";
+},
+onEnter:function(){
+  if(flag("tingquan")){ chg({tili:-10,zhi:+5}); }
+  else{ chg({tili:-15,tiwen:-20,zhi:-12}); setf("tentDamaged"); log("荞麦梁遭遇冰雹，帐篷受损"); }
+},
+choices:[{t:"天黑前赶到营地扎营",go:"d2_camp"}]});
+
+scene("d2_camp",{bgPos:"center 74%",loc:"荞麦梁营地 · 夜",alt:"海拔3350m",bg:"bg_d1_04_2900camp",ph:"linear-gradient(180deg,#0b1220,#1E2A3A)",
+text:function(){
+  let t="夜。风从梁上过，帐篷布噗噗作响。";
+  if(flag("tentDamaged")) t+="\n裂掉的帐杆用登山杖勉强撑着，帐篷歪成一个不安的形状，冷风顺着缝往里钻。";
+  if(flag("suwan")) t+="\n隔壁传来苏晚的声音：\"明天过西跑马梁，风口。跟紧我。\"";
+  else if(flag("solo")) t+="\n你独自躺在黑暗里，听见自己的心跳。有那么一瞬间，你分不清帐篷外的声音是风，还是脚步。";
+  return t;
+},
+onEnter:function(){ campNight(); if(flag("solo"))chg({zhi:-8}); checkpoint(); },
+choices:function(){ return campChoices("n2"); }});
+
+/* ================= D3 水窝子的岔路 ================= */
+scene("d3_1",{day:3,loc:"西跑马梁 · 刃脊",alt:"海拔3400m",weather:"狂风",bg:"bg_d3_01_paomaliang",ph:"linear-gradient(180deg,#aeb6bc,#6B7075)",timer:10,default:0,
+text:"西跑马梁。传说是\"平坦如跑马场\"，此刻却是一条暴露的刃脊，两侧是望不到底的石坡。\n风大得离谱——一阵横风打来，你整个人被推得趔趄，背包像一面帆。\n前面几十米完全无遮挡。",
+choices:[
+ {t:"降低重心，几乎爬着通过",r:"你趴得比石头还低，风从背上碾过去，像一辆看不见的卡车。五十米爬了十分钟，手套磨穿一层——但你还在梁上。",do:()=>{chg({tili:-18,tiwen:-10});log("匍匐通过西跑马梁风口");},go:"d3_2"},
+ {t:"撑住登山杖，顶风快速冲过去",r:"两根杖成了你的第三、四条腿：横风来就钉在原地，风一松劲就抢两步。冲过风口的瞬间，你听见心跳盖过了风声。",hint:"需要登山杖",if:()=>has("poles"),do:()=>{chg({tili:-10,tiwen:-8});log("借登山杖顶风冲过刃脊");},go:"d3_2"},
+ {t:"直起身子硬走",r:()=>flag("fell")?null:"一阵横风差点把你掀下梁——失衡的瞬间你抓住一道岩缝，指甲劈了两根。趴在石头上喘气时，你听见自己的牙在打颤。这不是勇敢，这是运气。",danger:true,do:()=>{ if(G.stats.tili<40){ setf("fell"); } chg({tili:-22,tiwen:-12,zhi:-10}); },go:()=>flag("fell")?"end_shihai":"d3_2"}
+]});
+
+scene("d3_2",{loc:"麦秸岭",alt:"海拔3400m",weather:"多云",por:()=>flag("suwan")?"char_suwan_02_smile":null,bg:"bg_d3_02_maijieling",ph:"linear-gradient(180deg,#8a949c,#5a646e)",
+text:function(){
+  let t="翻过药王庙旧址，进入麦秸岭——石海如麦垛层层叠叠。远处一块巨石以奇特的形状卡在梁顶，驴友们戏称\"胸罩石\"。\n你笑出了声。在这种地方，任何一点幽默都是救命的。";
+  if(flag("suwan")) t+="\n苏晚在石头上摆了个夸张的造型让你拍照。\"存着，\"她说，\"下山以后看，会觉得一切都值。\"";
+  return t;
+},
+onEnter:function(){ chg({tili:-15,bao:-12,zhi:+10}); },
+choices:[{t:"傍晚前赶到水窝子营地",go:()=>evGo("d3_3")}]});
+
+scene("d3_3",{loc:"水窝子营地",alt:"海拔3230m",weather:"晴",por:"char_majianguo",bg:"bg_d3_03_shuiwozi",ph:"linear-gradient(180deg,#b8a97a 0%,#7A8450 60%,#3d4a3a)",
+text:"水窝子营地。一条清亮的小溪从石缝里渗出来——全线最好的水源，最平整的营地。鳌太用整整三天的狰狞，换来这一小时的温柔。\n三个下撤的驴友正在拔营。领头的胡子拉碴，看见你，脸色一变：\n「别往前走了。这条线半个月里已经折了人——」\n你把林野的照片举到他面前。他的话，停住了。",
+onEnter:function(){ chg({bao:+5,zhi:+10}); },
+choices:[
+ {t:"「见过他吗。半个月前。」",go:"d3_3c"},
+ {t:"「谢谢提醒。我明早继续。」",do:()=>log("在水窝子拒绝下撤，选择继续"),r:"胡子驴友盯着你看了三秒，忽然伸手把你背包肩带用力紧了两指：前面没退路了。别把命交给侥幸。说完他转身就走，没再看你。",go:"d3_4"},
+ {t:"跟他们一起下撤出山（放弃穿越）",go:"end_huozhe"},
+ {t:"分他们一些物资再走——他们的粮不够了",hint:"口粮-2天",if:()=>foodCount()>=3,
+  do:()=>{ if((G.inv.foodDry||0)>=2)take("foodDry",2); else take("foodHot",2); setf("shanyuan"); chg({zhi:+12}); log("把两天口粮分给了下撤的驴友"); },go:"d3_3b"}
+]});
+
+scene("d3_3c",{loc:"水窝子营地",alt:"海拔3230m",por:"char_majianguo",bg:"bg_d3_03_shuiwozi",ph:"linear-gradient(180deg,#b8a97a 0%,#7A8450 60%,#3d4a3a)",
+onEnter:function(){ addClue("cl_sousao"); if(flag("suwan"))setf("suSeen"); },
+text:function(){
+  let t="「……你是他什么人？」胡子驴友把烟掐了。\n「搜救那几天，我们就在山里帮着找。飞机梁抬下来一个女驴友，失温，命救回来了。另一个——」他看了你一眼，没说下去。\n「搜了五天。就找到一顶黄帐篷。空的。」\n他身后两个队友都不说话了。只有溪水哗哗地响。";
+  if(flag("suwan")) t+="\n你转头想跟苏晚说点什么——她站在溪边，背对着你们。肩膀绷得很紧。";
+  return t;
+},
+choices:[
+ {t:"「谢谢。我明早继续。」",do:()=>log("追问到搜救内情，仍决定继续"),r:"胡子驴友最终没再拦你。他掏出记号笔，抓过你的手背写了一串电话：「出山第一件事，打这个。」\n然后他用力拍了拍你的肩：「兄弟，听哥一句。找着，找不着，你都得自己走出来。活人比什么都金贵——你要是也折在里头，谁替他把这事说清楚？他妈妈那儿，谁去说？」\n你点了点头。这一次点得很慢。",go:"d3_4"},
+ {t:"跟他们一起下撤出山（放弃寻找）",go:"end_huozhe"},
+ {t:"分他们一些物资再走",hint:"口粮-2天",if:()=>foodCount()>=3,
+  do:()=>{ if((G.inv.foodDry||0)>=2)take("foodDry",2); else take("foodHot",2); setf("shanyuan"); chg({zhi:+12}); log("把两天口粮分给了下撤的驴友"); },go:"d3_3b"}
+]});
+
+scene("d3_4",{loc:"水窝子营地 · 夜",alt:"海拔3230m",bg:"bg_d3_03_shuiwozi",ph:"linear-gradient(180deg,#101826,#1E2A3A)",
+text:function(){
+  let t="夜里你灌满了所有水袋。溪水冰得咬手。\n林野的轨迹，就是在这之后中断的。明天开始，你走的每一步，都是他走过的最后一段路。";
+  if(flag("shanyuan")) t+="\n临走前，胡子驴友把你的名字和轨迹记进手机：兄弟，我们出山就帮你报备。五天后你没消息，我拉人来找你——连你那个朋友一起找。";
+  if(G.laolang>=2){ t+="\n手机没信号，却不知何时缓存下了老狼的新消息：『水窝子过夜的人，一半会在早上做出正确的决定。他没有。你呢？』（老狼留言 3/7）"; G.laolang++; }
+  if(flag("suwan")&&flag("suSeen")) t+="\n帐篷里你翻来覆去。失温获救的女驴友。橙色冲锋衣。药棚营地那声「独行？」……你掐灭这个念头——山里穿橙色的，多了去了。";
+  else if(flag("suwan")) t+="\n隔壁帐篷很久都没动静。后半夜你迷糊着听见拉链响，苏晚出去站了很久。回来时，她在黑暗里轻轻说了一句什么。你没听清。";
+  return t;
+},
+onEnter:function(){ campNight(); checkpoint(); },
+choices:function(){ return campChoices("n3"); }});
+
+/* ================= D4 白雾与纪念碑 ================= */
+scene("d4_1",{day:4,loc:"鳌太遇难山友纪念碑",alt:"海拔3350m",weather:"阴·起雾",bg:"bg_d4_01_jinianbei",ph:"linear-gradient(180deg,#c3c9cd,#8a949c)",
+text:"清晨的雾越来越浓。走出两小时，一座半人高的石堆出现在垭口——鳌太遇难山友纪念碑。\n碑身刻着名字。很多名字。石缝里插着褪色的假花、旧登山扣、一副结满水汽的墨镜。\n有个名字后面的日期，就在去年十月。",
+onEnter:function(){ chg({tili:-10,zhi:-15,tiwen:-5}); },
+choices:[
+ {t:"摘下帽子，默哀一分钟",do:()=>{setf("mourned");chg({zhi:+8});log("在遇难山友纪念碑前默哀");},go:"d4_1b"},
+ {t:"不看名字，快步通过",r:"你走出两百米才发现自己一直屏着呼吸。没看的那些名字反而一路跟着你——想象出来的，比看见的更重。",do:()=>chg({zhi:-5}),go:"d4_2"}
+]});
+
+scene("d4_2",{loc:"飞机梁 · 石海",alt:"海拔3480m",weather:"白雾",fog:true,bg:"bg_d4_02_shihaiwu",ph:"linear-gradient(180deg,#D9DCDE,#9aa5ae)",
+text:"雾合拢了。\n能见度不到五米。四面八方都是一模一样的灰色巨石，石海在雾里没有尽头，没有方向，没有声音——连风声都被雾吃掉了。\n你走了十分钟，回头，来路已经消失。心脏开始不受控制地加速。\n必须选一个走法。",
+onEnter:function(){ chg({tili:-12,tiwen:-10,zhi:-15,bao:-10}); },
+choices:function(){ return [
+ {t:"打开手持GPS，沿航点硬切",r:"八百块买的这块小屏幕，此刻比命金贵。箭头稳稳指着东南——雾里什么都看不见，但方向在，腿就还敢迈。",hint:"需要GPS",if:()=>has("gps"),
+  do:()=>{chg({zhi:+10});log("靠GPS在白雾石海中找到航点");},go:"d4_3"},
+ {t:"打开手机轨迹App跟线走",r:()=>flag("phoneDead")?null:"轨迹是一条细细的蓝线，你把自己的红点死死焊在上面。充电宝贴着电池焐着——你很清楚，这条蓝线断了，你就断了。",
+  do:()=>{ if(has("powerbank")){chg({zhi:+5});log("靠手机轨迹+充电宝走出白雾");setf("trailOK");} else {setf("phoneDead");log("手机在低温中关机，轨迹中断");} },
+  go:()=>flag("phoneDead")?"d4_wu":"d4_3"},
+ {t:"凭方向感，朝记忆中的垭口走",r:()=>flag("lost")?null:"你赌上了这几天攒下的全部山感：风从右肩来，坡向偏北……两小时后垭口的轮廓从雾里浮出来，你腿一软坐在了石头上。这种运气，一辈子只能用一次。",danger:true,
+  do:()=>{ if(G.stats.zhi>=60){log("凭直觉蒙对了方向");} else {setf("lost");log("在白雾石海中迷失方向");} },
+  go:()=>flag("lost")?"d4_wu":"d4_3"}
+];}});
+
+scene("d4_wu",{loc:"石海深处 · 迷失",alt:"海拔3500m?",weather:"浓雾",fog:true,bg:"bg_d4_02_shihaiwu",ph:"linear-gradient(180deg,#D9DCDE,#b8bfc4)",timer:10,default:0,
+text:function(){
+  let t="你迷路了。\n每块石头都长得一样。你想沿原路退回去，却发现\"原路\"这个词在石海里毫无意义。雾里传来水滴声，可四周根本没有水。\n手表显示你已经在原地绕了四十分钟。体温在流失。";
+  if(G.stats.zhi<40) t+="\n雾的深处，好像站着一个人影。它没有动。你眨眨眼，它还在。";
+  return t;
+},
+onEnter:function(){ chg({tiwen:-12,zhi:-15}); },
+choices:function(){ const c=[
+ {t:"停下！原地找背风石缝，扎营等雾散",r:"承认迷路，比继续走难一百倍。你把自己塞进帐篷，听雾在外面无声地流。三小时后，帐篷布上透进一点亮——雾开了。你解出了大多数人没解出的那道题。",do:()=>{chg({tiwen:-10,tili:-10});log("迷雾中果断原地避险，等到雾散");},go:"d4_3"},
+ {t:"继续走，一定能走出去",danger:true,do:()=>log("在浓雾中越走越深"),go:"end_wu"}
+];
+ if(G.stats.zhi<40) c.push({t:"朝那个人影走过去——也许有人能带路",danger:true,do:()=>{chg({zhi:-20});log("跟着雾中的\"人影\"走了很远");},go:"end_wu"});
+ return c; }});
+
+scene("d4_3",{loc:"飞机梁尽头",alt:"海拔3480m",weather:"雾散·阴",bg:"cg_kou_jiantou",bgFallback:"bg_d4_02_shihaiwu",ph:"linear-gradient(180deg,#aeb6bc,#7d8891)",
+onEnter:function(){ addClue("cl_kou"); chg({zhi:-10}); },
+text:"下午三点，雾毫无征兆地散了，像被谁一把掀开。\n阳光惨白地打在石海上。你先看见的是脚边——一枚登山扣卡在石缝里，扣身上缠着半截红手绳。\n和你背包上那条，一模一样。\n旁边的石面上，一道红漆划出的箭头，指向前方石坡。你顺着箭头抬起头——\n两百米外，立着一顶黄色的帐篷。\n黄的。他攒了两个月钱买的那种黄。",
+choices:function(){ return [
+ {t:"朝帐篷跑过去",do:()=>{chg({tili:-5});log("在飞机梁尽头发现了林野的黄帐篷");},go:"d4_tent"},
+ {t:"（组队）你双腿钉在原地。苏晚脸色煞白，先开了口：「……过去看看。」",if:()=>flag("suwan"),do:()=>{setf("suPale");log("在飞机梁尽头发现了林野的黄帐篷");},go:"d4_tent"},
+ {t:"你在原地站了很久，才敢迈出第一步",if:()=>!flag("suwan"),do:()=>log("在飞机梁尽头发现了林野的黄帐篷"),go:"d4_tent"}
+];}});
+
+scene("d4_tent",{loc:"石坡 · 黄帐篷",alt:"海拔3460m",bg:"cg_riji_front",bgFallback:"cg_huangzhangpeng",photo:"char_linye_02_highschool",ph:"linear-gradient(180deg,#8a949c 40%,#E3B23C 200%)",
+onEnter:function(){ addClue("cl_riji"); setf("yellowTent"); setf("yeZhang"); chg({zhi:-20}); log("在黄帐篷里找到了林野的日记"); },
+text:"帐篷半塌着，外帐被风撕开几道口子。\n门帘内侧贴着一张泛白的贴纸——高中校运会，你和林野的合照。他非说贴帐篷上「辟邪」。\n人不在。睡袋也不在。\n防潮垫上摆得整整齐齐：半罐气，一支备用登山杖，一本日记。\n你跪在帐篷口翻开日记。前面是流水账，字迹工整。最后几页，字开始乱：\n『D5。雪比预报大得多。她烧得说胡话，睡袋湿透了。』\n『把我的睡袋给她了。石缝背风，气罐留下。我去追前面那支队伍，天亮前回来。』\n『等我。』\n日记到这里，戛然而止。",
+choices:function(){ return [
+ {t:"你身后传来一声压抑的呜咽。你回过头。",if:()=>flag("suwan"),go:"d4_truth"},
+ {t:"帐篷外传来脚步声。你猛地回头——橙色冲锋衣。药棚营地的苏晚，站在五米外，眼睛死死盯着这顶帐篷。",if:()=>!flag("suwan"),go:"d4_truth"}
+];}});
+
+scene("d4_truth",{loc:"石坡 · 黄帐篷",alt:"海拔3460m",por:"char_suwan_06_crying",bg:"cg_huangzhangpeng",ph:"linear-gradient(180deg,#8a949c 40%,#E3B23C 200%)",
+text:"「是我。」苏晚的声音哑得不像她。\n「他救的那个人——是我。」\n她胸口起伏了很久，才把那一晚一点一点说出来。她说她烧得意识模糊，只记得有人把她从湿透的睡袋里拖出来，塞进另一条干的、还带着体温的睡袋。\n「他把热水袋贴在我心口，一直跟我说话，不让我睡。他说：坚持住啊，前面那队人有卫星电话，我去去就回。他还说，他走得快，让我数到一万，他就回来了。」\n「我数到三千多，就昏过去了。再睁眼，人在直升机上。我拽着救援队的人问，另一个人呢？另一个人呢？——他们不说话。谁都不说话。」\n她跪坐在石头上，指甲抠着石缝：「我答应过我爸，这辈子再不独行。可我欠他一条命啊。我总得……总得把他找回来。」\n雾从石海上飘过去。原来你们两个人，找的是同一个人。\n「其实在药棚，我就认出来了。」她看着你背包上的红手绳，声音轻下去，「他手腕上也有一条。他说过，他有个从小一起长大的兄弟。」",
+choices:function(){ return [
+ {t:"「不怪你。他自己选的——他从小就是这样的人。」",do:()=>{setf("suTruth");chg({zhi:+8});log("原谅了苏晚，两人的寻找合为一处");},r:"苏晚哭了很久，哭得整个人缩成一团。哭完，她用袖子把脸胡乱擦干：「你知道吗，这一路他老念叨你。说他有个发小，从小胆子小，爬个双杠腿都抖——可他答应过人家，要带他看一次真正的云海。」\n她深吸一口气：「他说这话的时候可得意了。他说：我兄弟啊，就差我这一把拉了。」\n你的眼泪，一下子就下来了。",go:()=>flag("suwan")?"d4_camp":"d4_truth2"},
+ {t:"「你早就认出我了。为什么现在才说！」",danger:true,do:()=>{setf("suTruth");setf("blamed");chg({zhi:-8});log("冲苏晚发了火");},r:"她没辩解，就站在那儿，任你吼完。风把她的头发吹得乱七八糟。\n「你说得对。全都对。」她的声音很平，「这些话我骂过我自己，一天一夜，比你狠得多。所以我回来了——骂，解决不了任何事。找到他，才行。」\n她弯腰去收帐篷边的东西：「骂够了就收拾装备。天黑前必须到营地。我不想再让任何人，折在这条线上。」\n她转身的时候，你看见她的手在抖。",go:()=>flag("suwan")?"d4_camp":"d4_truth2"}
+];}});
+
+scene("d4_truth2",{loc:"石坡 · 黄帐篷",alt:"海拔3460m",por:"char_suwan_01_normal",bg:"cg_huangzhangpeng",ph:"linear-gradient(180deg,#8a949c 40%,#E3B23C 200%)",
+text:"风穿过帐篷的裂口，呜呜地响。\n苏晚把日记轻轻合上，递还给你，站起身背好她的包。\n「接下来你怎么走？」她问，「前面的路，我上次走过一半。」",
+choices:[
+ {t:"「一起走。把他找回来。」",do:()=>{setf("suwan");setf("solo",false);setf("lateTeam");chg({zhi:+8});log("与苏晚结伴，同寻林野");},r:"「……好。」她吸了吸鼻子，弯腰从侧包里摸出对讲机，调到频道7，塞进你胸前的口袋。\n「拿着。从现在起，每半小时报一次位置，睡觉也开着。」她顿了顿，把最后一句说得很轻：\n「谁都不许再失联了。谁都不许。」\n你听得出来，后半句不是说给你的。",go:"d4_camp"},
+ {t:"「我想一个人，走完他的路。」",do:()=>{chg({zhi:-5});log("谢绝同行，独自继续");},r:"她看了你几秒，没劝，点了点头：「……我懂。有些路，就是得一个人走完，才算数。」\n她抓过你的手，在掌心写下一串数字：「我的轨迹频道，二十四小时开着。改主意了，随时呼我。」\n她背起包走出两步，又回头：「记住啊。活着，比找到什么都大。他要是在，也会这么说。」",go:"d4_camp"}
+]});
+
+scene("d4_camp",{bgPos:"center 78%",loc:"2800营地 · 雨夜",alt:"海拔2800m",weather:"夜雨",bg:"bg_d4_04_2800camp",ph:"linear-gradient(180deg,#0e1420,#1E2A3A)",
+text:function(){
+  let t="下到2800营地时天已全黑，冷雨开始敲打帐篷。\n林野的日记就贴身放着。隔着冲锋衣，你觉得它烫。";
+  if(flag("tentDamaged")) t+="\n受损的帐篷在雨里撑不住了，雨水顺着裂缝渗进来，睡袋洇湿了一角。";
+  if(flag("suTruth")&&flag("suwan")) t+="\n雨声里，苏晚把那一晚一寸一寸讲给你听：他怎么把她塞进睡袋，怎么把热水袋贴在她心口，怎么把帐篷门帘掖好。\n「他拉上门帘之前说了句什么。」她声音很轻，「我烧糊涂了，没听清。这半个月，我天天在猜那句话。」";
+  else if(flag("suwan")) t+="\n隔壁帐篷整夜有窸窣声。苏晚也没睡。";
+  else t+="\n你抱着他的日记，一页一页重读。读到『等我』那页，你把日记按在胸口，在雨声里睁着眼到后半夜。";
+  if(G.laolang>=3){ t+="\n手机最后1%的电，弹出一条缓存消息：『过了2800，你唯一的任务是活着。找人的事，是活着的人才配做的事。』（老狼留言 4/7）"; G.laolang++; }
+  return t;
+},
+onEnter:function(){ campNight(); if(flag("tentDamaged"))chg({tiwen:-10}); if(!flag("suwan"))chg({zhi:-10}); checkpoint(); },
+choices:function(){ return campChoices("n4"); }});
+
+/* ================= D5 暴风雪之夜 ================= */
+scene("d5_1",{day:5,loc:"金字塔 · 刃脊",alt:"海拔3500m",weather:"阴·风雪将至",bg:"bg_d5_01_jinzita",ph:"linear-gradient(180deg,#9aa5ae,#5a646e)",
+text:"金字塔——一座完美锥形的石峰堵在主脊上，塔一、塔二、塔三连绵成阵。天色是不祥的铅灰，气温断崖式下跌。\n绕行的石海一侧结了一层暗冰，亮得像镜子。",
+onEnter:function(){ chg({tili:-15,tiwen:-12,bao:-12}); },
+timer:10,default:1,
+choices:function(){ return [
+ {t:"套上冰爪，从冰坡横切——快而稳",r:"十二颗钢齿咬进冰面，咔、咔、咔，每一步都像钉钉子。一百二十块钱，此刻是全世界最划算的买卖。",hint:"需要冰爪",if:()=>has("crampon"),
+  do:()=>{chg({tili:-8});log("靠冰爪安全横切金字塔冰坡");},go:"d5_2"},
+ {t:"绕大圈走石海，避开所有冰面",r:"多绕的两小时，每一步都在啃你的体力。但石头至少是实的——用时间换命，这笔账怎么算都不亏。",do:()=>{chg({tili:-25,bao:-8});log("多花两小时绕开了冰坡");},go:"d5_2"},
+ {t:"不绕了，徒手横切冰坡",r:()=>flag("fell")?null:"第三步，脚下一滑——你贴着冰面出溜两米，指甲抠进一道冰缝才停住。趴在冰上的十秒里，你听见心跳砸在冰面上。你赌赢了，但你清楚：输赢根本不在你手里。",danger:true,
+  do:()=>{ if(G.stats.tili<50) setf("fell"); else { chg({tili:-15,zhi:-15}); log("徒手横切冰坡，中途滑出去两米，指甲缝渗血"); } },
+  go:()=>flag("fell")?"end_shihai":"d5_2"}
+];}});
+
+scene("d5_2",{loc:"太白梁下",alt:"海拔3523m",weather:"暴风雪",bg:"bg_d5_03_baofengxue",ph:"linear-gradient(135deg,#c9ced2,#7d8891)",
+text:"下午四点，天塌了。\n暴风雪从太白梁背后压过来，雪片不是落下来的，是横着射过来的。能见度归零，世界只剩白色的咆哮。温度计跌破零下十五度。\n必须立刻扎营，晚一分钟都是在赌命。",
+onEnter:function(){ chg({tiwen:-25,tili:-15,zhi:-15}); log("在太白梁遭遇暴风雪"); },
+choices:function(){ return [
+ {t:"抢在风雪最猛前扎营",do:()=>{ if(!has("tent")||flag("tentDamaged")) chg({tiwen:-15}); },
+  go:()=>flag("suwan")?"d5_su":"d5_solo"}
+];}});
+
+scene("d5_su",{loc:"太白梁 · 帐篷内",alt:"海拔3400m",weather:"暴风雪",por:"char_suwan_04_hypothermia",bg:"cg_gongshuidai",ph:"linear-gradient(180deg,#141c28,#0b1017)",timer:12,default:0,
+text:function(){
+  let t="帐篷在风里疯狂变形，像随时会被撕走。\n苏晚不对劲。\n她扎营时手套湿透了，现在整个人抖得说不出完整的句子，嘴唇青紫，眼神开始涣散——失温，中度，正在滑向重度。";
+  if(flag("suTruth")) t+="\n「又……又来了。」她抓着你的袖子，眼睛里全是那一晚的影子，「跟那晚……一模一样……」\n上一次，是林野把睡袋给了她。\n这一次，轮到你了。";
+  else t+="\n「我……没事……让我睡一会儿……」\n不能让她睡。教科书上的每一行字都在你脑子里尖叫。";
+  return t;
+},
+choices:function(){ return [
+ {t:"脱掉她的湿衣，两人合钻一条睡袋，用体温焐",hint:has("bagDown")?"羽绒睡袋":"仅有棉睡袋，风险很大",
+  do:()=>{ if(has("bagDown")){ setf("savedSu"); chg({tiwen:-10,zhi:+10}); log("用共睡袋体温复温救回了苏晚"); }
+           else { setf("savedSu"); chg({tiwen:-25,zhi:-5}); log("棉睡袋里焐了整夜，两人都冻得半死，但都活着"); } },
+  r:()=>has("bagDown")?"你把课本里的步骤一个个做完：去湿衣、贴身、锁领口。她的身体像一块冰，贴着你一点点回温。后半夜，她的抖停了。黑暗里她突然说：那晚他也是这样……原来这么冷的时候，被人焐着，是这种感觉。":"棉睡袋太薄，你们与其说取暖，不如说是两块冰互相焐。你整夜没敢合眼，每十分钟喊她一声。天亮时你们都还活着——这就够了。",
+  go:"d5_night"},
+ {t:"点炉子烧热水，灌进水壶贴在她身上",hint:"需炉头+气罐",if:()=>has("stove")&&(G.inv.gas||0)>0,
+  do:()=>{ take("gas"); if((G.inv.gas||0)>0) take("gas"); setf("savedSu"); chg({tiwen:-5,zhi:+8}); log("烧掉最后的气救回了苏晚"); },
+  r:"最后的气罐在风声里嘶嘶地烧。你把滚烫的水壶裹上袜子塞进她腋下——热量一点点渗进去，她的睫毛终于动了。气没了，人在。林野留在帐篷里的那半罐气，救了他救过的人。",
+  go:"d5_night"},
+ {t:"让她自己在睡袋里扛过去，你也需要保命",danger:true,
+  do:()=>{ setf("suDead"); chg({zhi:-40}); log("没有救苏晚"); },
+  r:"你背过身去，把自己的拉链拉到顶。风声里，你听不见隔壁的呼吸——你也不敢听。林野用命换回来的人，正在你身后一点点变冷。这一夜，比前面七天加起来都长。",
+  go:"d5_night"}
+];}});
+
+scene("d5_solo",{loc:"太白梁 · 帐篷内",alt:"海拔3400m",weather:"暴风雪",bg:"cg_shiwen",ph:"linear-gradient(180deg,#141c28,#0b1017)",
+text:function(){
+  let t="你钻进帐篷时，才发现自己的内层衣服全湿了——是汗，也是灌进领口的雪。\n然后，抖开始了。先是牙齿，然后是肩膀，然后是全身。手指笨得解不开背包扣。\n脑子里有个声音越来越响，温柔得可怕：\n\"其实……也没那么冷了。睡一觉就好了。\"";
+  if(G.stats.zhi<50) t+="\n帐篷外，风雪里，好像有人在喊你的名字。是妈妈的声音。";
+  return t;
+},
+onEnter:function(){ chg({tiwen:-15,zhi:-10}); },
+timer:12,default:2,
+choices:function(){ const c=[
+ {t:"用最后的清醒扒掉湿衣，换干袜干衣，钻进睡袋",r:()=>flag("frozen")?null:"手指冻得像别人的，一颗扣子解了半分钟。但每换上一件干的，身体就找回一寸。你把自己塞进睡袋，抖着，抖着，抖成了睡着。",hint:"需要干袜",if:()=>has("socks"),
+  do:()=>{ take("socks"); if(has("bagDown")){chg({tiwen:+18});log("换干衣+羽绒睡袋，从失温边缘爬了回来");}
+           else{ chg({tiwen:+5}); if((G.inv.warmers||0)>0){take("warmers");chg({tiwen:+10});log("棉睡袋+贴满暖宝宝，熬过了失温之夜");} else {setf("frozen");log("棉睡袋不够暖，你在颤抖中沉入黑暗");} } },
+  go:()=>flag("frozen")?"end_shiwen":"d5_night"},
+ {t:"嚼两块巧克力，抱着水壶硬扛",r:()=>flag("frozen")?null:"糖分是最后的柴火。你缩成一团数自己的呼吸——数到四百，抖小了；数到一千，风声也小了。你扛过来了：一半靠装备，一半靠不肯闭眼。",danger:true,
+  do:()=>{ if(has("bagDown")&&(G.inv.warmers||0)>0){take("warmers");chg({tiwen:+8});log("靠羽绒睡袋和暖宝宝硬扛过风雪夜");} else setf("frozen"); },
+  go:()=>flag("frozen")?"end_shiwen":"d5_night"},
+ {t:"\"睡一觉就好了……\"闭上眼睛",danger:true,do:()=>{},go:"end_shiwen"}
+];
+ if(G.stats.zhi<50) c.push({t:"拉开帐篷，循着妈妈的声音走进风雪",danger:true,do:()=>log("在幻听中走出了帐篷"),go:"end_shiwen"});
+ if(has("satphone")) c.unshift({t:"趁还清醒，掏出卫星电话呼救",hint:"呼叫直升机救援",do:()=>log("失温边缘用卫星电话呼救"),go:"end_zhishengji"});
+ return c; }});
+
+scene("d5_night",{loc:"太白梁 · 深夜",alt:"海拔3400m",weather:"暴风雪渐弱",bg:"bg_d5_04_dongyuan",ph:"linear-gradient(180deg,#0b1220,#1E2A3A)",
+text:function(){
+  let t="后半夜，风声低下去了。你活着。";
+  if(flag("suDead")) t+="\n隔壁的睡袋很安静。天亮以后你不敢看。你会用她的雨披盖住她，在GPS上标下坐标，然后带着她的学生证继续走——你欠她一个交代。";
+  else if(flag("savedSu")) t+="\n苏晚的呼吸平稳了，嘴唇恢复了一点血色。半梦半醒间她说：\"我欠你一条命。到了拔仙台……我请你看日出。\"";
+  return t;
+},
+onEnter:function(){
+  campNight();
+  const s=G.stats;
+  if(s.tiwen<25||s.tili<20) setf("jueijing");
+  checkpoint();
+},
+choices:function(){ const c=[
+ {t:"天亮了。收拾东西，向东塬出发",do:function(){this._msg=eat(false);},go:"d5_3"}
+];
+ if(flag("jueijing")&&has("satphone")) c.unshift({t:"你到极限了。掏出卫星电话，拨出求救",hint:"呼叫直升机救援",do:()=>log("用卫星电话呼救"),go:"end_zhishengji"});
+ if(flag("jueijing")&&flag("shanyuan")) c.unshift({t:"你到极限了。原地烧求救烟，赌水窝子驴友已报警",do:()=>log("原地等待救援——赌那份善缘"),go:"end_shanyuan"});
+ if(flag("jueijing")&&flag("laoren")&&!flag("huixin")) c.unshift({t:"撑住。今天是五号——大爷等不到回信，会打给老周的",do:()=>log("在绝境中赌那位老猎户的承诺"),go:"end_laozhou"});
+ return c; }});
+
+scene("d5_3",{bgPos:"center 72%",loc:"东塬营地",alt:"海拔3350m",weather:"雪后放晴",bg:"bg_d5_04_dongyuan",ph:"linear-gradient(180deg,#c9d3da,#8a97a3)",
+text:function(){
+  let t="雪后的世界白得晃眼。翻过太白梁，东塬像一块铺了糖霜的桌布。阳光落在身上，你差点哭出来。";
+  if(G.laolang>=4){ t+="\n缓存又跳出一条：\"能看到这条消息，说明你熬过了最难的一夜。明天登顶。记住——顶峰只是半程。\"（老狼留言 5/7）"; G.laolang++; }
+  return t;
+},
+onEnter:function(){ chg({tili:-15,bao:-12,zhi:+15}); campNight(); checkpoint(); },
+choices:function(){ return campChoices("d6_1"); }});
+
+/* ================= D6 拔仙台 ================= */
+scene("d6_1",{day:6,loc:"万仙阵",alt:"海拔3480m",weather:"晨雾",fog:true,bg:"bg_d6_01_wanxianzhen",ph:"linear-gradient(180deg,#c3c9cd,#75808a)",
+text:"万仙阵。晨雾中，几十座人形石塔立在梁顶，是历代路人一块块垒起来的玛尼堆。雾气流过，石塔仿佛在缓缓移动。\n老驴的规矩：过万仙阵，不可高声语。",
+onEnter:function(){ chg({tili:-12,bao:-10}); },
+choices:[
+ {t:"垒一块石头上去，默默通过",r:"你挑了块巴掌大的石头，轻轻放上最近的塔尖。几十座石塔在雾里静立——每块石头都是一个走过这里的人。现在，也有你的一块了。",do:()=>{chg({zhi:+8});log("在万仙阵垒石静过");},go:"d6_2"},
+ {t:"对着雾大喊一声，把这几天的憋闷全喊出去",do:()=>{chg({zhi:+12,tili:-3});log("在万仙阵放声大喊（老驴表示强烈谴责）");},go:"d6_1b"}
+]});
+
+scene("d6_2",{loc:"雷公庙垭口",alt:"海拔3550m",weather:"雷暴",bg:"bg_d6_02_leigongmiao",ph:"linear-gradient(180deg,#3a4550,#1a222c)",timer:8,default:0,
+text:"接近雷公庙时，积云在头顶炸开。\n第一道闪电劈在三百米外的石海上，炸雷贴着地皮滚过来，你汗毛倒竖——高海拔裸露山脊，你就是这片石海里最高的导体，手里还攥着金属登山杖。",
+choices:function(){ return [
+ {t:"扔掉登山杖，扑进低处石缝蹲成一团",do:()=>{ if(has("poles")){take("poles");setf("polesLost");} chg({tiwen:-10,zhi:-10});log("雷暴中弃杖躲进石缝");},r:"杖被你扔出五米远。你缩进石缝，并脚、抱膝、低头——把自己变成一块最矮的石头。炸雷在头顶滚过去，一遍又一遍。你死死护着怀里的日记：现在还不能出事。还不能。",go:"d6_find"},
+ {t:"抱紧所有装备往前狂奔",danger:true,do:()=>{chg({tili:-20,zhi:-25});log("顶着雷暴狂奔——一道闪电劈在身后不到百米");},r:"冲出去不到百米，一道白光在侧后方炸开——不是看见的，是整个世界白了一下。焦糊味钻进鼻腔的瞬间，你的腿比脑子先跪了下去。",go:"d6_find"}
+];}});
+
+scene("d6_find",{loc:"雷公庙东侧 · 石槽区",alt:"海拔3520m",weather:"雷暴过境",bg:"bg_d6_02_leigongmiao",ph:"linear-gradient(180deg,#5a6570,#2a333c)",
+text:function(){
+  let t="雷暴过去了。\n你摊开日记，对照红漆箭头的方向反复推算：他去追前面的队伍，走的就是雷公庙到金字塔之间的这片石槽区。如果他没能走出去——他就在这附近。";
+  t+="\n天气窗口正在关闭。拔仙台就在两小时外。";
+  if(G.clues.length<5) t+="\n可这片石海大得像海。你握着的线索太少，连从哪条石槽搜起都不知道。";
+  return t;
+},
+choices:function(){ return [
+ {t:"搜。一条石缝一条石缝地搜",do:()=>{chg({tili:-15,tiwen:-10});log("在雷公庙石槽区展开搜寻");},go:()=>G.clues.length>=5?"d6_body":"d6_find2"},
+ {t:"先登顶，下山后报坐标，让专业队来搜",do:()=>{setf("marked");chg({zhi:-8});log("在GPS上标定了石槽区，先行登顶");},r:"你在GPS上把这片石槽标了星，又抄在手臂上。对不起，你在心里说。再等等。很快就有人来接你。",go:"d6_3"}
+];}});
+
+scene("d6_find2",{loc:"石槽区 · 无果",alt:"海拔3520m",weather:"转阴",bg:"bg_d6_02_leigongmiao",ph:"linear-gradient(180deg,#5a6570,#2a333c)",
+text:"你搜了一个半小时。一条条石缝看过去，喊到嗓子劈了。\n什么都没有。\n石海太大了，大得像海。没有方向的搜寻，是往海里扔一根针，再想把它找回来。\n（也许，那些被你错过的线索里，藏着方向。）",
+onEnter:function(){ chg({zhi:-10,tili:-5}); },
+choices:[{t:"在GPS上标定区域，咬牙先登顶",do:()=>{setf("marked");log("搜寻无果，标定坐标后登顶");},r:"你把这片石槽在GPS上标了星。风卷着碎雪从槽口灌进来，像谁在叹气。",go:"d6_3"}]});
+
+scene("d6_body",{loc:"第七条石槽",alt:"海拔3510m",weather:"转阴",bg:"cg_shicao",bgFallback:"cg_fog_silhouette",ph:"linear-gradient(180deg,#6a7580,#2a333c)",
+onEnter:function(){ addClue("cl_zhenxiang"); setf("foundYe"); chg({zhi:-15,tiwen:-5}); log("找到了林野"); },
+text:"第七条石槽。\n你先看见的，是一角红色的冲锋衣。\n他靠坐在石缝深处背风的那一面，姿势安静得像走累了，歇一会儿。面朝金字塔的方向——求援的方向。\n怀里抱着日记本的另一半，压得平平整整。\n你在他面前跪了很久。风把你的哭声撕碎，撒进石海。\n你伸手去取那后半册，潮气已经把纸页黏在一起。",
+choices:[{t:"用GPS标定坐标，替他掖好外帐，再翻开日记",do:()=>log("标定了林野的坐标"),
+ r:()=>flag("suwan")?"你把坐标存了三遍，又用笔抄在手臂上。苏晚在他面前跪下去，磕了三个头，一句话都说不出来。你替他掖好外帐一角：走了。带你回家的人，很快来。":"你把坐标存了三遍，又用笔抄在手臂上。给他掖好外帐一角时你说：走了。带你回家的人，很快来。",
+ go:"d6_lastpage"}]});
+
+scene("d6_lastpage",{loc:"第七条石槽 · 日记最后一页",alt:"海拔3510m",weather:"转阴",bg:"cg_riji_last",bgFallback:"cg_shicao",ph:"linear-gradient(180deg,#606a72,#202831)",
+text:"你从他怀里取出日记本的后半册。最后一页受潮起皱，只剩三行几乎不成形的字：\n『腿不行了。走不到了。』\n『她还活着，就值。』\n『陈屿，替我把杖插在拔仙台。』\n页角压着那条红手绳。到最后，他仍笃定来找他的人会是你。",
+choices:[{t:"收好日记，替他完成最后的约定",do:()=>log("收起林野的最后一页日记，带着登山杖前往拔仙台"),go:"d6_3"}]});
+
+scene("d6_3",{loc:"拔仙台",alt:"海拔3767m",weather:"云开",bg:()=>flag("foundYe")?"cg_shuangzhang":"bg_d6_04_baxiantai",bgFallback:"bg_d6_04_baxiantai",ph:"linear-gradient(180deg,#e8d9b0 0%,#8a97a3 55%,#6B7075)",
+text:function(){
+  let t="你手脚并用爬上最后一段石坡——\n拔仙台。海拔3767米。秦岭之巅。\n云海在脚下铺到天边，夕阳把整片云染成熔金色。";
+  if(flag("foundYe")){ t+="\n你解下背了两天的那支登山杖——他的备用杖，从黄帐篷带出来的。\n石缝里插稳。红手绳在风里绷成一条直线。\n「看到了吗。云海。」你说，「我替你看着呢。」";
+    if(flag("suwan")&&flag("suTruth")) t+="\n苏晚把她父亲的杖插在旁边。两支杖，一面风。\n「我爸，和救我的人。」她说，「都在顶上了。」"; }
+  else{ t+="\n你把林野的日记举过头顶，让风翻动书页。\n「我到了。」你说，「你答应带我看的云海——我自己来了。你欠我的，下辈子还。」";
+    if(flag("suwan")&&flag("suTruth")) t+="\n苏晚把她父亲的登山杖插在山顶石缝里，又朝着雷公庙的方向，深深鞠了一躬。"; }
+  if(flag("suDead")) t+="\n你把苏晚的学生证放进庙墙石缝，朝云海鞠了三躬。有些账，你要背一辈子。";
+  return t;
+},
+onEnter:function(){ G.stats.zhi=100; chg({tili:-10}); log("登顶拔仙台（3767m）"); setf("summit"); },
+choices:[
+ {t:"在二爷海畔多待一小时，看云海到天黑",do:()=>{setf("lingered");log("贪看云海，错过了下撤窗口");},r:"你们把最后的热水分着喝了，看太阳一寸寸沉进云海。没人说话。有些时刻，语言是多余的。",go:"d6_camp"},
+ {t:"该下山了。有人在等",do:()=>log("登顶后果断下撤"),r:"你只给了自己五分钟：拍照、鞠躬、转身。山顶的风太大，留恋是要付利息的。下撤第一步，你在心里说：走了。带你回家。",go:"d6_camp"}
+]});
+
+scene("d6_camp",{bgPos:"center 70%",loc:"大爷海保护站旁 · 夜",alt:"海拔3590m",weather:"晴·极冷",bg:"bg_d7_01_dayehai",ph:"linear-gradient(180deg,#0b1220,#16202e)",
+text:function(){
+  let t="大爷海——一汪冰蓝色的高山湖泊嵌在山坳里。你在保护站视线外的乱石后扎营，不敢生火。\n从这里开始，就是太白山景区的正规路线了。也就是说：明天下山，你随时可能撞上工作人员。";
+  if(G.laolang>=5){ t+="\n\"老狼\"的倒数第二条留言：\"下山的路占了七成的事故。膝盖、松懈、还有天黑。走完最后一步之前，你还不算活着回来。\"（老狼留言 6/7）"; G.laolang++; }
+  return t;
+},
+onEnter:function(){ campNight(); checkpoint(); },
+choices:function(){ const ex=[];
+  if(flag("laolangStart")) ex.push({t:"保护站方向竟有一格信号。给老狼发个信",go:"d6_w"});
+  if(flag("laoren")&&!flag("huixin")) ex.push({t:"糟了——大爷的信！今天已经过五号了",go:"d6_lx"});
+  return campChoices("d7_1", ex.length?ex:null); }});
+
+scene("d6_lx",{bgPos:"center 70%",loc:"大爷海 · 乱石后",alt:"海拔3590m",bg:"bg_d7_01_dayehai",ph:"linear-gradient(180deg,#0b1220,#16202e)",
+onEnter:function(){ setf("huixin"); setf("laorenAlerted"); },
+text:"你这才想起来那个约定。手机搜到一格信号，你飞快打字：\n『大爷！我没事！在大爷海了，明天下山！』\n回复来得比想象中快，还是那种拼音打的、没有标点的：\n『你个瓜娃子 我前天晚上就把电话打给老周了』\n『老周他们明早在南塬村口等你 人家等你两天了』\n『没事就好 没事就好』\n最后一条重复了两遍。你能想象他在塘口的火炉边，捏着那个翻盖手机，一个字母一个字母摁出这些话的样子。",
+choices:function(){ return campChoices("d7_1"); }});
+
+/* ================= D7 下山的路才最长 ================= */
+scene("d6_w",{bgPos:"center 70%",loc:"大爷海 · 乱石后",alt:"海拔3590m",bg:"bg_d7_01_dayehai",ph:"linear-gradient(180deg,#0b1220,#16202e)",
+onEnter:function(){ G.laolang++; },
+text:function(){
+  if(flag("foundYe"))
+    return "保护站的灯在夜里亮着一小点。手机竟然真的搜到一格信号。\n你打：『找到了。雷公庙东侧石槽。我带他回家。』\n发送。然后是漫长的等待，长到你以为信号断了。\n『……好。』\n『好。』\n两个字，隔了三分钟。又过了很久，第三条来了：\n『替我，也替我儿子，谢谢你。』\n我儿子。你盯着这三个字，忽然明白了什么。山风从湖面上刮过来，你把手机贴在胸口，像替谁焐着一点热。";
+  if(flag("marked"))
+    return "保护站的灯在夜里亮着一小点。手机竟然真的搜到一格信号。\n你打：『到大爷海了。没能亲手找到他。标了坐标，明天交给老周。』\n回复来得很快：\n『你把能做的都做了。』\n『把坐标交给活着的人。剩下的，交给时间。』\n『下山那段路，最容易出事的就是心散了的人。走稳。到南塬村，给我发一个字就行。』\n一个字。你想，这个素未谋面的老头，比谁都懂怎么把人从山里带回来。";
+  return "保护站的灯在夜里亮着一小点。手机竟然真的搜到一格信号。\n你打：『到大爷海了。明天下山。』\n回复：『嗯。』\n『没找到，不丢人。活着走到这儿，你已经赢过大多数人了。』\n『下山那段路最容易出事。走稳。到南塬村，给我发一个字就行。』\n你回了个『好』。信号随风摆了两下，彻底没了。";
+},
+choices:function(){ return campChoices("d7_1"); }});
+
+scene("d7_1",{day:7,loc:"大文公庙→放羊寺→明星寺",alt:"海拔3480→2600m",bg:"bg_d7_02_mingxingsi",ph:"linear-gradient(180deg,#8a949c,#7A8450)",
+text:function(){
+  let t="下山。经大文公庙、放羊寺、明星寺，一路海拔狂降。\n上山用腿，下山用命——每一级石阶都在锤你的膝盖。";
+  if(flag("lingered")) t+="\n昨晚贪看的云海变成了今天的雨。石阶湿滑，你摔了两跤，尾椎骨疼得钻心。";
+  if(!has("poles")||flag("polesLost")) t+="\n没有登山杖，下到一半膝盖开始打晃，最后你几乎是横着一步一挪。";
+  return t;
+},
+onEnter:function(){
+  G.weather=flag("lingered")?"小雨":"晴";
+  chg({tili:-25,bao:-15});
+  if(flag("lingered")) chg({tili:-10,zhi:-5});
+  if(!has("poles")||flag("polesLost")){ chg({tili:-12}); setf("knee"); }
+},
+choices:[{t:"咬牙，最后二十公里",go:"d7_2"}]});
+
+scene("d7_2",{loc:"神仙洞 · 林间",alt:"海拔1800m",weather:"晴",bg:"bg_d7_03_shenxiandong",ph:"linear-gradient(180deg,#7A8450,#3d4a3a)",
+text:"树回来了。氧气回来了。鸟叫回来了。\n穿过神仙洞附近的密林，光柱从树冠间斜插下来，你贪婪地呼吸着有味道的空气——泥土、松脂、腐叶，活人世界的味道。\n山下，南塬村的屋顶已经隐约可见。还有村口那几个穿制服的人影。",
+onEnter:function(){ chg({zhi:+10,gf:-30}); },
+choices:function(){ return [
+ {t:"大大方方走出去",r:"躲了七天，最后这段路你不想躲了。你整了整背包，朝村口的灯光走过去——无论等着你的是什么，你都想站着领。",do:()=>log("正面走向村口的工作人员"),go:"d7_3"},
+ {t:"等天黑，绕小路溜出去",r:"你在林子里蹲到天黑透，绕开村口的灯，踩着田埂往公路摸，头灯不敢开最亮档。走出果园的那一刻，你听见自己长长吐出一口气。",hint:"需要头灯",if:()=>has("lamp")&&!flag("foundYe")&&!flag("marked"),do:()=>{setf("sneakOut");chg({tili:-10});log("天黑后绕小路悄悄出山");},go:"d7_3"}
+];}});
+
+scene("d7_3",{loc:"南塬村口",alt:"海拔1060m",weather:"暮色",por:()=>flag("sneakOut")&&!flag("pyq")&&!flag("laoren")&&!flag("foundYe")&&!flag("marked")?null:((flag("foundYe")||flag("marked")||flag("laorenAlerted"))?"char_laozhou":"char_patrol"),bg:"bg_d7_04_nanyuan",ph:"linear-gradient(180deg,#d9a86a 0%,#6B7075 60%,#2a3038)",
+text:function(){
+  if(flag("foundYe")||flag("marked"))
+    return "村口。你没有绕路。\n你大步走向那几个穿制服的人，手臂上抄的坐标还没洗掉。\n「我叫陈屿。」你说，「我找到林野了。」\n整个村口好像静了一秒。穿制服的中年人腾地站起来，一把抓住你的手臂：\n「坐标！」";
+  if(flag("sneakOut")&&!flag("pyq")&&!flag("laoren"))
+    return "夜里十点，你从村后的果园钻出来，浑身泥泞地站在公路上。\n没有人知道你来过。没有人知道你没找到。\n一辆过路的货车在你面前停下：「学生娃，去县城？上来吧。」";
+  let t="村口。保护区的工作人员迎面拦住你。";
+  if(flag("pyq")) t+="\n「是你吧？发寻人帖那个。」他晃了晃手机，「帖子转疯了，你妈妈报了警，救援队备勤了三天。跟我们走一趟吧。」";
+  else if(flag("laorenAlerted")) t+="\n为首的中年人举着手机对了对你的脸：「是他，老周，人到了！」他冲你摆摆手，「跟你大爷报个平安吧——那老爷子从前天起，每两个小时打一个电话。」";
+  else if(flag("laoren")&&flag("huixin")) t+="\n「你就是那个学生娃吧？火车上那位老猎户托了塘口的熟人，说你答应了今天下山，让我们在这儿搭把手。」为首的中年人递给你一瓶热水，「他说你是个守信的娃。」";
+  else if(flag("laoren")) t+="\n「火车上有位老猎户，这几天天天打电话，说有个学生娃进山找人，日子对得上。」为首的中年人上下打量你，忽然松了口气：「活着就好。跟我们回站里做笔录。」";
+  else t+="\n「从鳌太下来的？」你的背包、冻伤的脸和一身石海的划痕，什么都藏不住。";
+  return t;
+},
+choices:function(){ return [
+ {t:"报出坐标，全力配合",if:()=>flag("foundYe")||flag("marked"),do:()=>log("向救援队报出坐标"),go:()=>flag("foundYe")?"d7_4":(G.clues.length>=5?"d7_4":"end_weijie")},
+ {t:"承认一切，配合处理",if:()=>!flag("foundYe")&&!flag("marked"),do:()=>log("向保护区工作人员承认了违规穿越"),
+  go:()=>flag("pyq")?"end_tongbao":( (flag("suwan")&&flag("savedSu"))?"end_yisheng":"end_wuren2")},
+ {t:"（仅限溜出线）搭上货车，消失在夜色里",if:()=>flag("sneakOut")&&!flag("pyq")&&!flag("laoren")&&!flag("foundYe")&&!flag("marked"),do:()=>log("无人知晓地离开了太白山"),go:"end_wuren"}
+];}});
+
+scene("d7_4",{loc:"塘口镇 · 三天后",alt:"海拔1543m",weather:"晴",por:"char_linye_mom",por:"char_linye_mom",bg:"bg_d7_04_nanyuan",ph:"linear-gradient(180deg,#d9a86a 0%,#6B7075 60%,#2a3038)",
+text:function(){
+  if(flag("foundYe"))
+    return "当夜，救援队连夜进山。两天后，他们把林野带下来了。\n他妈妈在殡仪馆外抱住你，没哭，只是一遍一遍摸你的脸：「好娃……好娃……」\n手续办完，所有人都散了。那本日记还在你手里。\n最后一页大家都看过了。可日记本身——该交给谁？";
+  return "救援队按你标定的坐标搜了两天。第三天清晨，对讲机里传来那句话：「找到了。」\n是你标的那片石槽。他靠坐在背风的那面，面朝求援的方向，怀里抱着日记的另一半。\n他妈妈在殡仪馆外抱住你，没哭，只是一遍遍摸你的脸：「好娃……好娃……」\n手续办完，警察把日记交还给你——你是他写在扉页的紧急联系人。\n这本日记，该交给谁？";
+},
+choices:function(){ return [
+ {t:"交给他妈妈",do:()=>{setf("diaryMom");log("把日记交给了林野的妈妈");},r:"他妈妈把日记贴在胸口，像抱着婴儿。翻到最后一页时，她终于哭出了声：「他说值……这个傻子，他说值……」",go:"end_daihui"},
+ {t:"交给苏晚",if:()=>flag("suTruth"),do:()=>{setf("diarySu");log("把日记交给了苏晚");},r:"苏晚接过日记，翻到最后一页，看了很久很久。「我会带着它，把他没走完的山都走完。」她说，「用他给的这条命。」",go:"end_daihui"},
+ {t:"自己留着",do:()=>{setf("diaryMe");log("把日记留在了自己身边");},r:"你把日记放进贴身口袋。往后很多年，每次想放弃什么之前，你都会翻一次最后那页。",go:"end_daihui"}
+];}});
+
+/* ================= 结局 ================= */
+scene("end_pingfan",{ending:true,cg:"cg_end_plain_october",dead:false,title:"等来的答案",
+text:"你在塘口住了一晚，第二天坐上了回程的大巴。\n一个月后，巡查队在雷公庙附近的石缝里发现了林野。他保持着靠坐的姿势，面朝金字塔的方向，怀里抱着日记。\n你是在新闻里读到最后一页的：『她还活着，就值。』\n那年冬天你常常想：如果当时进山的是你，能不能早一点。哪怕只早一点。\n可你也知道——放弃有时是对的。这个结局里，没有人再遇难。包括你。"});
+
+scene("end_quanfan",{ending:true,cg:"cg_return_handshake",dead:false,title:"被劝返",
+text:"手电光照在你脸上。带队的老队员看了看你的学生证，叹了口气。\n批评教育、签保证书、罚款，然后是一路沉默的护送下山。\n\"娃，\"临走时他说，\"我在这条沟里抬出来过七个人。你今天是我最轻松的一趟活儿。\"\n你在大巴上给妈妈打了电话，说国庆提前回家。"});
+
+scene("end_huozhe",{ending:true,cg:"cg_end_shuiwozi_retreat",dead:false,title:"活着比什么都强",
+text:"你跟着三个驴友从水窝子下撤，两天后在太洋公路拦到了车。\n分别时，胡子驴友捶了你一拳：\"别不甘心。鳌太就在那儿，可你的命只有一条。活着，比什么都强。\"\n后来你在新闻里看到，那年十月鳌太又出了事故。你盯着屏幕看了很久，给爸妈发了条消息：\"周末回家吃饭。\""});
+
+scene("end_shiwen",{ending:true,cg:"cg_shiwen",dead:true,title:"失温",laolangReveal:false,
+text:"很冷，然后突然不冷了。\n暖意从骨头缝里漫上来，像小时候冬天的被窝。你想，缓一缓，缓一缓就起来走。\n雪落在帐篷上，很轻，很密。\n三天后，救援队在太白梁下找到了那顶帐篷。搜救队员没有对媒体描述帐篷里的情形，只说了一句：\n\"失温的人，最后是不觉得冷的。\"\n（失温是鳌太线的头号死因。它杀人的方式，是先没收你的判断力。）"});
+
+scene("end_shihai",{ending:true,cg:"cg_stone_sea_fall",dead:true,title:"石海",laolangReveal:false,
+text:"脚下的石头动了一下。\n只是很小的一下。但在刃脊上，很小的一下就是全部。\n失重的瞬间，你看见天空转了个方向——灰色的石海无边无际，像一片凝固的怒涛，安静地接住了你。\n你成了那片石海里，又一个没能走完的名字。\n（鳌太线约70%的路段是石海。每一块看似稳固的石头，都可能是活的。）"});
+
+scene("end_feishuizhong",{ending:true,cg:"cg_shiwen",dead:true,title:"三千米的溺水",laolangReveal:false,
+text:"咳嗽是从半夜开始的。起初你以为只是累。\n然后呼吸变成了拉风箱，躺下就像溺水，咳出的痰带着粉色的泡沫。高原肺水肿——教科书上冷冰冰的五个字，此刻在你的肺里涨潮。\n你想下撤，可双腿已经不听使唤。海拔三千米的山脊上，你在离天空最近的地方，一点点沉入水底。\n（高原肺水肿一旦发生，唯一的自救是立即下降海拔。而鳌太的后半程，没有\"立即\"这个选项。）"});
+
+scene("end_wu",{ending:true,cg:"cg_fog_silhouette",dead:true,title:"雾",laolangReveal:false,
+text:"你朝着记忆中的方向走。然后朝着感觉中的方向走。然后朝着任何方向走。\n雾没有尽头。石头没有尽头。\n手机没电的时候，你已经不记得自己转了多少个圈。你坐下来休息，只休息一小会儿——\n雾，慢慢合拢。\n（搜救记录显示：在鳌太失踪的人中，有相当一部分至今没有被找到。这个结局没有画面。只有雾。）"});
+
+scene("end_zhishengji",{ending:true,cg:"cg_helicopter_rescue",dead:false,title:"直升机",
+text:"卫星电话接通的那一刻，你哭得语无伦次。\n六小时后，红白色的救援直升机穿过云层。绞车手把你拽进机舱时说的第一句话是：\"别怕，回家了。\"\n后来的事情：媒体报道、通报批评、学校处分，以及一笔让你打了三年工的救援费用账单。\n但每次有人问你后不后悔买那部卫星电话，你都说：那是我这辈子花得最值的一千五。"});
+
+scene("end_shanyuan",{ending:true,cg:"cg_helicopter_rescue",dead:false,title:"善缘",
+text:"你已经烧不动求救烟了，只能把红色的雨披铺在雪地上，人缩在石缝里，一分一秒地熬。\n下午，风里传来了人声。\n是水窝子那三个驴友——他们出山后立刻报了警，又不放心，带着救援队折返上来。胡子驴友一把把你从石缝里拖出来，眼眶通红：\n\"那两天口粮，老子还你一辈子！\"\n（你在水窝子分出去的两天口粮，最终变成了你的命。山里的因果，就是这么直接。）"});
+
+scene("end_tongbao",{ending:true,cg:"cg_return_handshake",dead:false,title:"通报",
+text:"你的名字上了保护区的官方通报，配图就是你那条朋友圈。\n罚款、检讨、全校通报批评。辅导员在办公室看着你，气得说不出话。爸妈连夜坐火车赶来，妈妈看到你冻伤的手，一句责备都没说出口，先哭了。\n处分贴在公告栏的那一周，你把登顶那张照片设成了手机壁纸，又在某个深夜默默换掉了。\n你活着回来了。这是这个结局里，唯一重要的事。"});
+
+scene("end_wuren",{ending:true,cg:"cg_recap_map",dead:false,title:"无人知晓",
+text:"货车司机放着秦腔，没问你从哪来。\n你回到学校，晒脱皮的脸说是海边玩的，冻伤的手指说是打球挫的。七天的鳌太被你压进硬盘最深的文件夹，一张照片也没发。\n只有你自己知道：夜里做梦，梦见的全是白雾里那顶黄色的帐篷。\n有些山，走过一次，就永远在你身体里了。"});
+
+scene("end_wuren2",{ending:true,cg:"cg_return_handshake",dead:false,title:"下山的人",
+text:"批评教育、罚款、通知学校和家长。流程走完，天已经黑透。\n工作站的老张给你泡了碗方便面，看着你狼吞虎咽，忽然说：\"你运气好。知道去年这个时候，我们从梁上抬下来的是什么吗？\"\n你握着叉子的手停住了。\n\"回去好好念书。想看山，等它开放了，光明正大地来。\"\n面汤的热气糊在脸上。你重重地点了点头。"});
+
+scene("end_yisheng",{ending:true,cg:"bg_d6_04_baxiantai",dead:false,title:"一生只走一次",
+text:"做完笔录、交了罚款，走出工作站时，苏晚在门口等你。\n\"处分我请你吃饭。\"她把一杯热豆浆塞进你手里，\"账单我请你分期。\"\n你们在南塬村口的小饭馆里吃了七天来第一顿真正的饭，从冰雹聊到雷暴，从黄帐篷聊到那条睡袋。笑着笑着，两个人都沉默了。\n分别时她说：\"鳌太这种线，一生只走一次。够了。\"\n你看着她上车，忽然明白：你们带下山的不是照片，是彼此的命。\n——这大概就是最好的结局。但请记住，游戏里的\"最好结局\"，靠的是无数次读档。现实里没有。"});
+
+scene("end_laozhou",{ending:true,cg:["cg_return_handshake","char_dog","char_laozhou"],dead:false,title:"找人的娃",
+text:function(){
+  let t="你在帐篷里熬到第二天中午。雪停了，你已经烧完了最后一点气。\n然后，风里传来了狗叫。\n一条土狗从雪坡上冲下来，径直扑到你帐篷上——是火车上那条。后面跟着七八个人，橙色的救援服在雪地里烧成一排火：塘口老周的队伍。\n「找人的娃！」领头的人喊，「你大爷五号夜里就把电话打过来了！」\n他们把你架起来的时候，你哭得像个孩子。";
+  if(flag("suwan")&&flag("savedSu")) t+="\n苏晚被裹进第二条救援毯。她抓着你的手腕，一直没松。";
+  t+="\n三天后，塘口村。老猎户坐在火炉边，把翻盖手机递给你看——通话记录里，「老周」两个字排了满满一屏。\n「这回，」他说，「梁下等的人，等到了。」\n（你没能走完鳌太。但老人四十年前欠山里的那个回答，你替他补上了。）";
+  return t;
+}});
+
+scene("end_weijie",{ending:true,cg:"cg_fog_silhouette",dead:false,title:"他还在山里",
+text:function(){
+  let t="救援队按你标定的区域搜了三天。那片石槽区比二十个足球场还大，你能给出的，只有一个模糊的方向。\n第四天，雪下下来了。搜救再次中止。\n带队的老周送你上车时说：「你收集的这些，让案卷厚了一倍。明年雪化，我们再上去。」\n可你知道，有些答案，山打算自己留着。";
+  if(flag("suTruth")) t+="\n站台上苏晚跟你约定：明年五月，雪一化就进山。「一年找不到就找十年。」她说，「他等得起，我们也等得起。」";
+  t+="\n火车开动时你贴着车窗看秦岭，看了一路。\n野哥，等我。";
+  return t;
+}});
+
+scene("end_daihui",{ending:true,cg:()=>G.laolang>=5?["cg_zhuidao","cg_xunren","cg_oldwolf_photo"]:["cg_zhuidao","cg_xunren"],cgFallback:"cg_recap_map",dead:false,title:"带他回家",
+text:function(){
+  let t="林野的追悼会来了很多山友。老狼也来了——一个头发花白的男人，站在最后一排。\n他说他儿子2017年也留在了鳌太。\n「九年了。我守着那个论坛号，见一个劝一个，劝住一个，就在小本子上记一笔。到今天，记了十一笔。」他从口袋里摸出一个磨得发亮的小本子，又放了回去。\n「你们这辈的犟种，我是一个都没劝住。林野那孩子，你，都没劝住。」他握住你的手，握得很用力，手心全是茧：\n「可你把人带回来了，娃。带回来——就是赢了山。」";
+  if(flag("suTruth")) t+="\n苏晚后来每年十月都给你发一张照片：她替林野走过的每一座山。照片里永远有一支旧登山杖。";
+  t+="\n寻人启事从村口撤下来那天，老板娘对着照片上的笑脸，鞠了一躬。\n那之后，你再没进过封禁的山。有人问起鳌太，你只说一句：\n「山一直在。人回家，才是登山的完成。」";
+  return t;
+}});
+
+/* 老狼第7条留言在 showEnding 内触发（集齐5条以上） */
+
+/* ================= 选择衍生剧情 ================= */
+scene("d1_1b",{loc:"封禁警示牌前",alt:"海拔1700m",bg:"bg_d1_01_jingshipai",ph:"linear-gradient(180deg,#0b1017,#1a2530)",
+text:"闪光灯在黑暗里炸开，白得刺眼。\n远处村子里立刻响起一串狗吠，一声连着一声，朝着山口传过来。你僵在原地，心提到嗓子眼——这一下，半个村子都该醒了。\n手机屏幕上，你和警示牌的合影里，你笑得没心没肺。",
+choices:[
+ {t:"把照片发给老狼：\"我进山了。\"",r:"这次回复来得飞快，快得像他一直守在屏幕前：警示牌右边第三根桩子，去年绑过一条哈达。你既然非要走——每天营地，给我报一次平安。",do:()=>{G.laolang++;setf("photoSent");log("把警示牌合影发给了老狼");chg({zhi:+3});},go:"d1_2"},
+ {t:"设为仅自己可见，快走",r:"狗吠声渐渐歇了。你把手机调成飞行模式，最后看了一眼照片——照片里的你，还不知道七天后的自己会变成什么样。",do:()=>chg({zhi:+2}),go:"d1_2"}
+]});
+
+scene("d2_3b",{loc:"导航架 · 鳌山山顶",alt:"海拔3476m",weather:"大风",bg:"bg_d2_03_daohangjia",ph:"linear-gradient(180deg,#9aa5ae,#6B7075)",timer:10,default:1,
+text:"寻人帖发出去不到三分钟，评论区炸了。\n「转了！扩散！」「等等，楼主你的定位是鳌山？？你自己进去了？！」「疯了吧那是禁区！快下来！」\n转发在涨，骂你的也在涨。然后，屏幕跳出来电——是妈妈。\n风把经幡抽得啪啪响。电量还剩41%。",
+choices:[
+ {t:"接。该来的总要来",do:()=>{setf("momKnows");chg({zhi:+15,tili:-3});log("在鳌山顶接了妈妈的电话");},go:"d2_3c"},
+ {t:"掐断，关机",danger:true,do:()=>{setf("guilt");chg({zhi:-12});log("掐断了妈妈的电话");},r:"忙音响起的那一秒，心脏像被攥了一下。你告诉自己：找到林野，一切都能解释。风把这句话吹散在经幡里。",go:"d2_4"}
+]});
+
+scene("d2_3c",{loc:"导航架 · 鳌山山顶",alt:"海拔3476m",bg:"bg_d2_03_daohangjia",ph:"linear-gradient(180deg,#9aa5ae,#6B7075)",
+text:"电话那头沉默了很久，久到你以为信号断了。\n「……我就知道。」妈妈的声音在抖，「从看到新闻那天起，我就知道拦不住你。」\n她没骂你。她只说了三件事：穿暖和点；每天想办法给她发一个字；还有——\n「把野娃找到。你们俩，一起回来。」\n挂掉电话，你在导航架下站了很久。风很大，你的眼睛也很酸。",
+choices:[{t:"把手机贴身收好，出发",r:"从今天起，你背着两个人的期望走路：一个在山里等你找，一个在家里等你回。",go:()=>flag("laolangStart")?"d2_3w":"d2_4"}]});
+
+scene("d3_3b",{loc:"水窝子营地",alt:"海拔3230m",por:"char_majianguo",bg:"bg_d3_03_shuiwozi",ph:"linear-gradient(180deg,#b8a97a 0%,#7A8450 60%,#3d4a3a)",
+text:"胡子驴友接过口粮，愣了几秒，突然转身在背包里翻起来。\n他掏出一张被汗浸软的纸，就着膝盖画了起来：\"记着——2800营地往东第三道石槽，别走中间那条看着最顺的，那是兽道，越走越偏。还有，\"他把纸塞进你手里，\"我们对讲机留频道7，出山前不关机。\"\n纸上歪歪扭扭的线条，是用命换来的地图。",
+choices:[
+ {t:"郑重收好，互留姓名",r:"他叫马建国，兰州人。出山给我发一条，他说，不为别的——从我手里接过图的人，我数着呢，得一个不少。",do:()=>{setf("mapNote");chg({zhi:+8});log("收下了手绘路线图，频道7");},go:"d3_4"},
+ {t:"道谢，帮他们把背包抬上肩",r:"三个背包一个比一个沉。最后一个上肩时，胡子驴友借力站起来，反手拍了拍你：兄弟，山上见的交情，下山不散。",do:()=>{setf("mapNote");chg({zhi:+8,tili:-3});log("收下路线图，目送他们下撤");},go:"d3_4"}
+]});
+
+scene("d4_1b",{loc:"纪念碑后",alt:"海拔3350m",bg:"bg_d4_01_jinianbei",ph:"linear-gradient(180deg,#c3c9cd,#8a949c)",
+text:"默哀时，你注意到碑座背面塞着一个锈迹斑斑的铁皮盒，半埋在石缝里。\n盒盖上用记号笔写着一行褪色的字：\"给走到这里的人。\"",
+choices:[
+ {t:"打开铁盒",do:()=>{give("warmers",2);chg({zhi:+5});if(G.laolang>=1)G.laolang++;log("打开了纪念碑后的铁盒");},go:"d4_1c"},
+ {t:"不动它。有些东西属于山",r:"你把铁盒往石缝里又推了推，藏得更稳。走出几步你回头看了一眼——碑立着，盒藏着，山记得。",do:()=>{chg({zhi:+5});setf("respect");},go:"d4_2"}
+]});
+scene("d4_1c",{loc:"纪念碑后",alt:"海拔3350m",bg:"bg_d4_01_jinianbei",ph:"linear-gradient(180deg,#c3c9cd,#8a949c)",
+onEnter:function(){ addClue("cl_tiehe"); },
+text:function(){
+  let t="盒子里：几片暖宝宝、一小袋葡萄糖、一张塑封的纸条和一页登记条。\n纸条：『我每年上来补一次货。用了的人，下山后做一件事：告诉一个想走鳌太的人，别来。——狼』\n登记条最新一行，你的呼吸停了：\n『10月2日 林野 取暖宝宝两片 留气罐一罐 谢大爷』\n字迹龙飞凤舞——是他。纪念碑之后，他还活着，还在走。";
+  if(G.laolang>=2) t+="\n狼。你盯着这个落款，心脏漏跳了一拍。（老狼留言 +1）";
+  return t;
+},
+choices:[{t:"收好物资，把盒子原样埋回",do:()=>log("铁盒登记条上发现了林野的字迹"),r:"你把盒盖扣好，埋回石缝，多压了一块石头。10月2日。你在心里飞快地算日子——那天之后，还有三天，暴风雪才来。",go:"d4_2"}]});
+
+scene("d6_1b",{loc:"万仙阵",alt:"海拔3480m",weather:"晨雾",fog:true,bg:"bg_d6_01_wanxianzhen",ph:"linear-gradient(180deg,#c3c9cd,#75808a)",timer:8,default:0,
+text:"喊声在雾里滚出去很远，又被石塔弹回来，变了调，像很多人在同时喊。\n扑棱棱——一大群石鸡从塔林里炸起来，紧接着，上方石坡传来\"咔啦、咔啦\"的声响。\n松动的碎石开始往下滚，越滚越多。",
+choices:[
+ {t:"贴紧最近的大石塔躲避",r:"碎石流从塔侧滚过去，石屑打在背包上啪啪作响。等声音停了，你把被自己抱掉的一块塔石默默放了回去。",do:()=>{chg({tili:-5,zhi:-8});log("喊声引落碎石，靠石塔躲过");},go:"d6_2"},
+ {t:"抱头往回跑",r:"一块拳头大的石头擦着小腿弹过去，裤腿撕开一道口子。停下来时膝盖在流血，手在抖。山收了你那一嗓子的利息。",danger:true,do:()=>{chg({tili:-12,zhi:-10});log("被碎石流追着跑，膝盖磕出血");},go:"d6_2"}
+]});
+
+/* ================= 营地夜谈 ================= */
+scene("n1",{bgPos:"center 74%",loc:"药棚营地 · 睡前",alt:"海拔2900m",bg:"bg_d1_04_2900camp",ph:"linear-gradient(180deg,#0b1220,#1E2A3A)",
+text:function(){
+  if(flag("suwan")) return "睡前，苏晚隔着帐篷问：「喂，你为什么来走鳌太？」\n你想了想，没说实话，也没全撒谎：「……找一个答案。」\n那边安静了几秒：「行吧。答案这东西，山里确实多。晚安。」";
+  return "你独自躺在帐篷里，听见远处传来一声兽吼，分不清是羚牛还是风。\n你把头灯攥在手心，检查了三遍帐篷拉链。\n林野的行程里写：D1，药棚营地。他也在这块空地上睡过。也许，就是你现在这个位置。";
+},
+choices:[
+ {t:"在手机备忘录写下今天的日记",do:()=>{chg({zhi:+6});setf("diary1");log("写下了第一篇穿越日记");},r:"『D1。腿快废了，但我上来了。野哥，你等着。』写完你想了想，又补了一句：『今天睡你睡过的营地。你打呼噜那么响，这地方的羚牛肯定都认识你。』",go:"d2_1"},
+ {t:"睡不着。隔着帐篷跟苏晚搭话",if:()=>flag("suwan"),go:"n1t"},
+ {t:"什么也不想，睡",do:()=>chg({tili:+3}),r:"睡意像石头一样砸下来。这一天，你用光了身体里的每一格电。",go:"d2_1"}
+]});
+
+scene("n1t",{bgPos:"center 74%",loc:"药棚营地 · 夜谈",alt:"海拔2900m",bg:"bg_d1_04_2900camp",ph:"linear-gradient(180deg,#0b1220,#1E2A3A)",
+text:"「睡不着？」苏晚的声音隔着两层帐篷布传过来，居然很清楚。\n「山里第一夜都这样。耳朵不习惯这么安静，就自己造动静。」\n你听见她翻了个身：「聊会儿？反正明天的路我闭着眼都能走。」",
+choices:[
+ {t:"「你一个人走这种线，家里不担心？」",do:()=>chg({zhi:+5}),
+  r:"她轻轻笑了一声：「担心。所以我答应过我爸，再也不独行。」\n「那你现在——」你话说一半停住了。\n「现在不是有你吗。」她答得很快，快得像早就备好了这句。\n然后她反问：「你呢？装备全是新的，鞋都没磨开。你不像来玩的。」\n你没接话。帐篷外，风把这阵沉默吹了很久。「不想说就算了。」她说，「山里的规矩：每个人都有不用回答的问题。」",go:"d2_1"},
+ {t:"「你规矩那么多。都是经验？」",do:()=>chg({zhi:+5}),
+  r:"「都是命换的。」她的声音低了下去，「不是我的命，就是别人的命。每条规矩背后，都有一个没下山的人。」\n帐篷里安静了一会儿。\n「睡吧。」她说，「明天教你第一条：睡袋每天压缩到最小。万一要跑，背包越紧越稳。」\n「跑？在山上跑什么？」\n「希望你永远不用知道。」",go:"d2_1"}
+]});
+
+scene("n2",{loc:"荞麦梁营地 · 睡前",alt:"海拔3350m",bg:"bg_d1_04_2900camp",ph:"linear-gradient(180deg,#0b1220,#1E2A3A)",
+text:function(){
+  if(flag("suwan")) return "\"给你看个东西。\"苏晚递过来手机，屏幕上是一张泛黄的照片：一个戴眼镜的男人站在拔仙台的石碑前。\n\"我爸。二十年前上去的，那会儿还没禁。\"她收回手机，\"他去年走了。病。我把他的登山杖带来了——想让它再上去一次。\"\n风声里，你第一次觉得这条线上，每个人都背着比背包更重的东西。";
+  return "半夜你被冻醒了一次。帐篷外有窸窸窣窣的声音，绕着帐篷走了半圈，停在门口。\n你屏住呼吸，握紧登山杖——\n\"哞。\"\n是头牛。放养的牦牛用鼻子拱了拱你的外帐，慢悠悠走了。你瘫回睡袋里，心脏狂跳，然后没出息地笑出了声。";
+},
+choices:[
+ {t:"（若组队）\"明天，我帮你背那根杖。\"",r:"苏晚愣了一下，把登山杖递了过来。杖身缠着圈磨旧的胶布，写着两个褪色的字：登高。我爸的字，她说，丑吧。你听见她在笑，也听见笑里有别的东西。",if:()=>flag("suwan"),do:()=>{setf("suStory");chg({zhi:+8});log("知道了苏晚此行的真正原因");},go:"d3_1"},
+ {t:"闭眼，攒足力气过明天的刃脊",r:"梦里全是石头。一块一块，从你脚下延伸到天边。",do:()=>chg({tili:+3}),go:"d3_1"}
+]});
+
+scene("n3",{loc:"水窝子营地 · 深夜",alt:"海拔3230m",bg:"bg_d3_03_shuiwozi",ph:"linear-gradient(180deg,#101826,#1E2A3A)",
+text:"后半夜，你被尿憋醒。钻出帐篷的瞬间，睡意全没了——\n银河横贯头顶，亮得近乎蛮横。溪水在黑暗里哗哗地响，远处山脊的剪影像巨兽的背。\n你站在3200米的寒气里，忽然想：半个月前的夜里，林野是不是也站在这儿，仰着这张脸。",
+choices:[
+ {t:"多看一分钟，冷也值",do:()=>{chg({zhi:+8,tiwen:-5});log("在水窝子看了一场银河");},r:"一分钟变成了十分钟。流星划过去的时候你没许愿——把人找到，就是那个愿望。钻回睡袋时你抖了很久，但心里某处是烫的。",go:"d4_1"},
+ {t:"回帐篷，跟苏晚说说话",if:()=>flag("suwan"),go:"n3t"},
+ {t:"赶紧钻回睡袋",do:()=>chg({tiwen:+2}),r:"拉链拉上的一瞬，银河被关在了外面。有些风景，只给敢冷的人。",go:"d4_1"}
+]});
+
+scene("n3t",{loc:"水窝子营地 · 深夜",alt:"海拔3230m",bg:"bg_d3_03_shuiwozi",ph:"linear-gradient(180deg,#101826,#1E2A3A)",
+text:"你钻回帐篷，听见隔壁也没睡——睡袋摩擦的声音，停一下，又响一下。\n「苏晚。」你开口，「问你个事。」\n「嗯。」\n「如果一个人……在这条线上失联半个月。还有可能吗？」\n隔壁彻底安静了。安静得你能听见溪水。\n很久，她才开口，一个字一个字地：「山里的可能性，比城里大。雪洞，石屋，保护站，都有人熬过半个月。」\n她顿了顿：「但是陈屿——你也要做好，另一种准备。」",
+choices:[
+ {t:"「他什么样？我给你讲讲他吧。」",do:()=>{chg({zhi:+6});setf("toldStory");},
+  r:"你讲了他的大嗓门，讲了那顶攒两个月钱买的黄帐篷，讲了那篇存了三年、一个字没写的《带兄弟看云海计划》。\n讲完，隔壁安静得反常。\n很久很久，她说：「……一定能找到。」\n声音闷闷的，像是隔着睡袋。你不知道的是——她把脸埋进了睡袋里，肩膀抖了很久。",go:"d4_1"},
+ {t:"「……没什么。睡吧。谢谢你。」",do:()=>chg({zhi:+3}),
+  r:"「嗯。」\n你以为对话结束了。过了很久，黑暗里她又说了一句：\n「陈屿。不管明天找到什么，你都得答应我——活着下山。」\n你迷迷糊糊应了一声。睡着前的最后一秒，有个念头闪了一下：\n你好像，从来没告诉过她你的全名。",go:"d4_1"}
+]});
+
+scene("n4",{bgPos:"center 78%",loc:"2800营地 · 雨夜",alt:"海拔2800m",bg:"bg_d4_04_2800camp",ph:"linear-gradient(180deg,#0e1420,#1E2A3A)",
+text:function(){
+  let t="雨点砸在帐篷上，密不透风。明天是全线最难的一天，你却怎么也睡不着。";
+  if(flag("yellowTent")) t+="\n一闭眼，就是那顶黄帐篷，和日记里那句戛然而止的『等我』。";
+  return t;
+},
+choices:[
+ {t:"检查明天的装备，逐件过一遍",do:()=>{chg({zhi:+6});setf("prepared");log("雨夜里把装备检查了三遍");},r:"冰爪的齿、头灯的电、睡袋的干燥度……你把每件装备摸了一遍，像士兵擦枪。做完这些，心里那团乱麻竟然顺了——恐惧怕具体，你把明天拆成了一件件具体的事。",go:"d5_1"},
+ {t:"「苏晚。给我讲讲山上的他吧。」",if:()=>flag("suwan")&&flag("suTruth"),go:"n4t"},
+ {t:"强迫自己闭眼",do:()=>chg({tili:+3}),r:"雨声里你数羊，数到一半变成数石头。睡着前你想：明天过了，就都过了。",go:"d5_1"}
+]});
+
+scene("n4t",{bgPos:"center 78%",loc:"2800营地 · 雨夜",alt:"海拔2800m",bg:"bg_d4_04_2800camp",ph:"linear-gradient(180deg,#0e1420,#1E2A3A)",
+text:"雨小了些。苏晚的声音从隔壁传过来，比雨声轻不了多少。\n「山上的他啊……」她想了想，「进山第一天就唱歌。跑调跑到天边去，还非说是给我壮胆。我说你饶了我吧，他说：那我给羚牛唱。」\n你在自己的帐篷里笑出了声，眼眶是热的。\n「过麦秸岭那天，最后一块巧克力，他掰了大半块给我，跟我说他不爱吃甜的。」她停了一下，「后来我在他包里看见一整袋巧克力的空包装。」\n「他不爱吃甜的？陈屿，你信吗？」\n「不信。」你说，「他小学能把我的糖连纸吃了。」\n隔壁笑了。笑着笑着，没声了。",
+choices:[
+ {t:"「换我讲一个。他小时候……」",do:()=>{chg({zhi:+10});log("雨夜里，你们交换着讲他的故事");},
+  r:"你讲了他把你从树上背下来还吹了一路牛的那次，讲了他替你挨打却跟老师说是自己先动手的那次。\n一个故事换一个故事，雨停的时候，你们把一个完整的林野拼在了两顶帐篷之间。\n最后苏晚说：「明天过太白梁。他就是在那儿，把我从鬼门关推出来的。」\n「走那段的时候……陪我走快一点。」",go:"d5_1"},
+ {t:"「谢谢你，苏晚。今晚能睡着了。」",do:()=>chg({zhi:+6}),
+  r:"「嗯。」她说，「睡吧。」\n过了一会儿，雨彻底停了。你听见她在隔壁很轻很轻地说了一句——不是对你说的：\n「明天路过，跟你打个招呼啊。」",go:"d5_1"}
+]});
+
+/* ================= 随机事件池 ================= */
+scene("ev_lingniu",{loc:"山径 · 遭遇",
+text:"转过一块巨石，你和它同时僵住了——\n一头成年羚牛，就在十五米外。金棕色的庞然大物，牛角油亮，正低头盯着你。秦岭山民的话在耳边响起：\"宁遇黑熊，不遇羚牛。\"\n它前蹄刨了一下碎石。",
+timer:8,default:0,
+choices:[
+ {t:"缓慢后退，绕大圈避开",r:"你倒退着挪了两百米，眼睛不敢离开它。它也一直看着你，直到一道石梁隔开你们。绕行的四十分钟，你的后背一直是湿的。",do:()=>{chg({tili:-10});log("绕开了一头独行羚牛");},go:()=>G.evNext},
+ {t:"保持静止，等它先走",r:"十分钟像十年。它嗅了嗅空气，忽然失去兴趣，慢悠悠踱下了坡。你双腿一软坐在地上——原来吓瘫不是修辞。",do:()=>{chg({zhi:-8});log("与羚牛对峙了十分钟");},go:()=>G.evNext},
+ {t:"挥登山杖大声驱赶",danger:true,do:()=>{chg({tili:-18,zhi:-15});setf("bruised");log("驱赶羚牛被冲撞，肋部撞上石头");},go:"ev_lingniu_b"}
+]});
+scene("ev_lingniu_b",{loc:"山径",
+text:"它冲过来的速度超出你的一切预估。你被牛角带倒，摔在碎石上，眼前一黑。\n等你缓过气来，羚牛已经消失在坡下，只留下你肋部一片火辣辣的疼。\n深呼吸一下就疼。接下来的每一天，这道伤都会跟着你。",
+choices:[{t:"挣扎着爬起来，继续走",do:()=>{if(has("firstaid")){take("firstaid");chg({tili:-3});log("用急救包处理了撞伤");}else{setf("ribHurt");}},go:()=>G.evNext}]});
+
+scene("ev_shuiyuan",{loc:"石缝水源",
+text:"石缝里渗出一小汪积水——你的水袋已经见底了。\n可走近了才看清：水洼边缘漂着一只死鸟，羽毛泡得发胀。",
+choices:[
+ {t:"用净水药片处理后灌满水袋",r:"药片在水袋里滋滋冒泡。半小时后你喝了一口——一股碘味，难喝得很踏实。",hint:"需净水药片",if:()=>has("water")||((G.inv.water||0)>0),do:()=>{chg({bao:+8});log("净化了可疑水源");},go:()=>G.evNext},
+ {t:"避开死鸟，从上游石缝接滴水",r:"水一滴一滴敲在袋底，一小时接了小半袋。你蹲得腿麻，但看着那袋清水，觉得值。",do:()=>{chg({tili:-8,bao:+4});log("花一小时接了半袋滴水");},go:()=>G.evNext},
+ {t:"渴着。下个营地再说",r:"喉咙干得发紧，你开始不受控制地想各种液体：冰可乐、绿豆汤、食堂一块五的酸梅汁。渴比饿难熬——这个知识点，课本上没有。",danger:true,do:()=>{chg({bao:-12,tili:-5});},go:()=>G.evNext}
+]});
+
+scene("ev_beibao",{loc:"石海边缘",
+text:"一只背包孤零零地立在石海边缘，冲锋衣的一角压在石头下，被风吹得猎猎作响。\n没有人。你喊了三声，只有风回答。\n背包侧袋插着半瓶冻住的矿泉水，看落灰，放在这里至少有一季了。",
+choices:[
+ {t:"翻找可用物资",r:"气罐和干粮进了你的背包。你把背包重新立好，压上石头。谢了，你说。风吹着那件空冲锋衣的袖子晃了晃，像挥手，又像别的什么。",do:()=>{give("gas");give("foodDry");chg({zhi:-10});log("从无主背包里取走了气罐和干粮");},go:()=>G.evNext},
+ {t:"拍下坐标，原样放好，离开",r:"你把坐标存好——出山就交给救援队，也许有个家庭等这个消息等了很久。你没动任何东西：那不是物资，是遗物。",do:()=>{chg({zhi:+5});setf("bagReported");log("记下了无主背包的坐标");},go:()=>G.evNext}
+]});
+
+scene("ev_wurenji",{loc:"开阔山脊",cond:function(){return G.day<=3;},
+text:"\"嗡————\"\n一个小黑点从山脊那头飞过来，越来越近。是保护区的巡查无人机，摄像头在阳光下反着光。\n它悬停在两百米外，像一只独眼在扫视整片山坡。",
+timer:8,default:0,
+choices:[
+ {t:"扑进石缝，用灰色雨披盖住自己",r:"无人机在头顶悬了整整两分钟，嗡嗡声像一只巨大的蚊子。你在雨披下一动不动。它终于飞走了——往你来的方向。",do:()=>{chg({tili:-6});log("躲过了巡查无人机");},go:()=>G.evNext},
+ {t:"不躲了，站着让它拍",r:"你朝镜头挥了挥手。它悬停几秒，像是愣住了，然后调头飞走。系统里从此有了你的坐标——是把柄，也是保险。",do:()=>{setf("droneSeen");chg({zhi:+3});log("被巡查无人机拍到，救援档案里多了你的坐标");},go:()=>G.evNext}
+]});
+
+scene("ev_luoshi",{loc:"碎石坡下",timer:7,default:0,
+text:"\"咔啦——\"\n头顶的岩壁上传来脆响。你抬头的瞬间，几块脸盆大的石头正从坡上跳跃着砸下来，每一次落地都炸起一片碎石。\n它们正朝你这个方向来。",
+choices:[
+ {t:"扑向左侧巨石背后",r:"石头砸在你两秒前站的位置，碎屑崩了你一后背。巨石背后，你抱着头听完整场石雨——山随手掷的骰子，这次没点你的名。",do:()=>{chg({tili:-8,zhi:-8});log("躲过了一次落石");},go:()=>G.evNext},
+ {t:"背身抱头蹲下",r:"一块石头结结实实砸在背包顶上，冲击力顺着背带砸进肩膀。睡袋外袋撕了道口子，背包骨架凹了——它们替你挨了这一下。",danger:true,do:()=>{chg({tili:-15,tiwen:-5,zhi:-12});log("被碎石擦中背包，睡袋外袋撕了道口子");},go:()=>G.evNext}
+]});
+
+scene("ev_shuipao",{loc:"行军途中",
+text:"左脚跟疼了一路。午休脱下鞋，你倒吸一口凉气：一个拇指大的水泡，已经磨破了一半，袜子和血粘在一起。\n鳌太不会给伤口留面子——明天它就会变成烂肉。",
+choices:[
+ {t:"用急救包针挑引流、消毒、贴好",r:"针尖挑破的瞬间疼得你龇牙，放出水的脚跟顿时松快。消毒、敷平、压边——穿鞋走两步：能走，不疼。这十分钟，省了后面三天的罪。",hint:"需急救包",if:()=>has("firstaid"),do:()=>{chg({tili:+3});log("处理了脚上的水泡");},go:()=>G.evNext},
+ {t:"换上干袜硬撑",r:"干袜裹住脚的那刻舒服得你叹了口气。水泡还在，但摩擦小了。你把脏袜子晾在背包外，像挂了一面不甘心的旗。",hint:"需干袜",if:()=>has("socks"),do:()=>{chg({tili:-3});log("靠干袜勉强稳住了水泡");},go:()=>G.evNext},
+ {t:"就这么走",r:"下午它破了。每一步都像踩钉子，你开始用脚外侧着地——姿势一变形，膝盖和脚踝跟着遭殃。一个水泡，正在啃你的整条腿。",danger:true,do:()=>{setf("blister");chg({tili:-8});log("放任水泡恶化，之后每天多耗一分力");},go:()=>G.evNext}
+]});
+
+scene("ev_duiwu",{loc:"垭口 · 相遇",cond:function(){return G.day>=2&&G.day<=4;},
+text:"垭口对面走来一支反穿的队伍，四个人，装备精良，风尘仆仆。\n领队摘下墨镜和你交换情报——这是荒野里的规矩：把身后的路，讲给要走进去的人。",
+choices:[
+ {t:"详细交换：水源、营地、天气",r:"太白梁在憋一场大的，能早过就早过。领队说得很笃定。你把知道的水况也倒了出去。分开时互道顺利——在这条线上，这两个字是最重的祝福。",do:()=>{setf("intel");chg({zhi:+8});log("与反穿队伍交换了情报：他们说太白梁方向在酝酿一场大的");},go:()=>G.evNext},
+ {t:"简单问候，各赶各路",r:"擦肩而过时，队尾的姑娘冲你比了个加油的拳头。四个背影很快消失在垭口那头——他们是你七天里见过的唯一活人。",do:()=>chg({zhi:+3}),go:()=>G.evNext}
+]});
+
+scene("ev_qiguan",{loc:"午休 · 背包检查",cond:function(){return (G.inv.gas||0)>0;},
+text:"午休时你闻到一丝若有若无的臭味——像烂鸡蛋。\n翻开背包：一个气罐的阀口在石海的颠簸里磕松了，正在缓慢泄漏。",
+choices:[
+ {t:"拧紧阀口，用胶布缠死，罐口朝上重新打包",r:"嘶嘶声停了。罐子轻了小半截，肉疼。但你更清楚背包里一颗漏气的罐子意味着什么：帐篷里一点火星，就是新闻里的那种新闻。",do:()=>{chg({tili:-3});log("及时抢救了漏气的气罐");},go:()=>G.evNext},
+ {t:"整罐扔了，别在背包里炸出事",r:"罐子塞进石缝时你肉疼了三秒。热食预算从此吃紧——但背包里再没有那股臭鸡蛋味了。安全这东西，买的时候都嫌贵。",do:()=>{take("gas");log("丢弃了漏气的气罐");},go:()=>G.evNext}
+]});
+
+scene("ev_xueying",{loc:"雪地",cond:function(){return G.day>=5;},fog:true,
+text:"新雪覆盖的坡面上，一行脚印从你的路线上斜插出去，伸向雾里。\n登山靴的印子。很新——最多半天。\n可是这几天，你没有见过任何往这个方向去的人。脚印的间距很怪：越走越大，像在跑。",
+choices:[
+ {t:"沿脚印追一段——也许有人出事了",danger:true,do:()=>{chg({tili:-12,tiwen:-8,zhi:-10});log("追了那行脚印半小时，它们消失在一片石海前");},go:"ev_xueying_b"},
+ {t:"在原地大喊三声，无人回应就走",r:"有人吗——喊声在雪坡上散开，没有回应。第三声之后，连回声都没了。你最后看了一眼那行脚印，转身归回自己的路线。有些问题，山不打算回答。",do:()=>{chg({zhi:-5});log("对着雾喊了三声，只有回声");},go:()=>G.evNext}
+]});
+scene("ev_xueying_b",{loc:"雪地尽头",fog:true,
+text:"脚印在石海边缘凭空消失了。\n不是被雪盖住——是消失。最后一个脚印很深，深得像那个人在这里用力蹬了一下地。\n四周的雾很安静。你突然不想知道答案了。",
+choices:[{t:"原路退回，快步离开这里",do:()=>chg({zhi:-8}),go:()=>G.evNext}]});
+
+
+</script>
+</body>
+</html>
