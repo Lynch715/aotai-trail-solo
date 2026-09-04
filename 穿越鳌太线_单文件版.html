@@ -32,6 +32,21 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
 #cluebtn:hover{border-color:var(--huang);}
 #mapbtn,#sndbtn{background:#1b2635;border:1px solid #2c3a4e;color:var(--wubai);padding:8px;cursor:pointer;font-family:inherit;font-size:13px;border-radius:4px;}
 #mapbtn:hover,#sndbtn:hover{border-color:var(--huang);}
+#sysbtns{display:flex;gap:6px;}
+#sysbtns button{flex:1;background:#1b2635;border:1px solid #2c3a4e;color:#aab8c8;padding:8px 2px;cursor:pointer;font-family:inherit;font-size:12px;border-radius:4px;}
+#sysbtns button:hover{border-color:var(--huang);color:var(--huang);}
+#toast{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:rgba(20,28,40,.96);border:1px solid var(--huang);color:var(--huang);padding:9px 22px;border-radius:4px;font-size:13px;letter-spacing:2px;z-index:200;opacity:0;pointer-events:none;transition:opacity .3s;max-width:86vw;text-align:center;}
+#toast.show{opacity:1;}
+#modal{display:none;position:fixed;inset:0;z-index:150;background:rgba(6,10,16,.84);align-items:center;justify-content:center;padding:20px;}
+#modalbox{background:#121a25;border:1px solid #3a4c63;border-radius:6px;padding:22px 26px;max-width:430px;text-align:center;}
+#modalmsg{font-size:15px;line-height:1.9;color:#e8ecef;white-space:pre-wrap;}
+#modalbtns{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+#modalbtns button{background:none;border:1px solid #3a4c63;color:var(--wubai);padding:9px 20px;font-size:14px;letter-spacing:2px;cursor:pointer;font-family:inherit;border-radius:3px;}
+#modalbtns button:hover{border-color:var(--huang);color:var(--huang);}
+#modalbtns button.pri{border-color:var(--huang);color:var(--huang);}
+#savemeta{display:none;color:#8fa0b5;font-size:12px;letter-spacing:2px;margin:2px 0 14px;}
+#delbtn{display:none;font-size:12px;padding:6px 18px;letter-spacing:2px;border-color:#3a4c63;color:#7a8898;}
+#contbtn{display:none;}
 #mappop{display:none;position:absolute;inset:4%;background:rgba(11,16,23,.97);border:1px solid #3a4c63;border-radius:8px;z-index:50;padding:20px;overflow-y:auto;text-align:center;}
 #mappop img{max-width:100%;border:1px solid #2c3a4e;border-radius:4px;}
 #stations{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;font-size:12px;}
@@ -116,7 +131,7 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
 .achrow span{color:#66748466;} .achrow.got span{color:#aab8c8;}
 @media (max-width:700px){
   #app{flex-direction:column;height:100dvh;}
-  #hud{width:100%;height:146px;flex:none;border-right:0;border-bottom:1px solid #2c3a4e;padding:7px 10px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(18px,auto);gap:3px 7px;overflow:hidden;}
+  #hud{width:100%;height:178px;flex:none;border-right:0;border-bottom:1px solid #2c3a4e;padding:7px 10px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:minmax(18px,auto);gap:3px 7px;overflow:hidden;}
   #hud h3{grid-column:span 6;font-size:11px;letter-spacing:1px;align-self:center;}
   #dayline{grid-column:span 4;font-size:12px;text-align:right;align-self:center;}
   #locline{grid-column:span 5;font-size:10px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -125,6 +140,8 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
   .bar label{font-size:9px;gap:2px;}
   .track{height:5px;margin-top:1px;}
   #invbtn,#cluebtn,#mapbtn,#sndbtn{grid-column:span 5;height:27px;margin:0;padding:3px;font-size:11px;}
+  #sysbtns{grid-column:span 10;gap:5px;}
+  #sysbtns button{height:26px;padding:2px;font-size:11px;}
   #main{flex:1;min-height:0;width:100%;}
   #stage{min-height:230px;}
   #panel{height:46%;min-height:260px;padding:13px 15px;}
@@ -163,6 +180,11 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
     <button id="cluebtn" onclick="toggleClues()">证据 <span id="cluecount">0</span>/7</button>
     <button id="mapbtn" onclick="toggleMap()">地图</button>
     <button id="sndbtn" onclick="toggleSnd()">声音：开</button>
+    <div id="sysbtns">
+      <button onclick="manualSave()" title="把当前进度存到本机">存档</button>
+      <button onclick="manualLoad()" title="读取手动存档">读档</button>
+      <button onclick="restartAsk()" title="重新开始本局">重开</button>
+    </div>
   </div>
   <div id="main">
     <div id="stage">
@@ -183,14 +205,17 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
         <h1>穿越鳌太线</h1>
         <div class="sub">中华龙脊 · 他进山，去找他的发小</div>
         <div class="warnbox">本游戏基于真实线路资料改编。鳌太线自2018年起被官方明令禁止穿越，事故死亡率极高。游戏中的一切"攻略"均不构成任何现实指引——请勿模仿。</div>
+        <button id="contbtn" onclick="continueGame()">继续游戏</button>
+        <div id="savemeta"></div>
         <button onclick="startGame()">开 始</button>
         <button onclick="toggleAch()" style="font-size:13px;padding:8px 24px;letter-spacing:3px;border-color:#3a4c63;color:#8fa0b5;">成就图鉴</button>
+        <button id="delbtn" onclick="deleteSaveAsk()">删除存档</button>
       </div>
       <div id="achscreen" class="fullscreen">
         <h1 style="font-size:26px;letter-spacing:8px;">成就图鉴</h1>
         <div class="sub" id="achmeta"></div>
         <div id="achlist"></div>
-        <div class="sub" style="font-size:11px;">成就与图鉴在本次打开页面期间累积，关闭页面后重置</div>
+        <div class="sub" style="font-size:11px;">成就与结局图鉴保存在本机浏览器中，关闭页面也不会丢失</div>
         <button onclick="toggleAch()">返 回</button>
       </div>
       <div id="endscreen" class="fullscreen">
@@ -205,6 +230,7 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
         <div id="endfinal">山一直都在。下山，才是登山的完成。</div>
         <div>
           <button id="retrybtn" onclick="loadCheckpoint()">回到最近营地</button>
+          <button onclick="startGame(true)">重新开始</button>
           <button onclick="backToTitle()">回到标题</button>
         </div>
       </div>
@@ -216,6 +242,8 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
     </div>
   </div>
 </div>
+<div id="toast"></div>
+<div id="modal"><div id="modalbox"><div id="modalmsg"></div><div id="modalbtns"></div></div></div>
 
 <script>
 "use strict";
@@ -226,6 +254,101 @@ const SC = {};
 function scene(id, def){ SC[id] = def; }
 
 let G = null, CHECKPOINT = null, timerHandle = null;
+/* ================= 存档系统（localStorage） ================= */
+const SAVE_VER = 1;
+const AUTO_KEY = "aotai_save_auto_v1", MANUAL_KEY = "aotai_save_manual_v1", META_KEY = "aotai_meta_v1";
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+function readSave(k){
+  try{ const j=JSON.parse(lsGet(k)||"null");
+    if(!j||!j.G||typeof j.G!=="object"||!j.G.sceneId||!j.G.stats) return null;
+    const d=SC[j.G.sceneId];
+    if(!d||d.ending) return null;   /* 结局画面不作为存档点 */
+    return j;
+  }catch(e){}
+  return null;
+}
+function writeSave(k){
+  if(!G||!G.sceneId) return false;
+  try{ return lsSet(k, JSON.stringify({v:SAVE_VER,t:Date.now(),G:G,CP:CHECKPOINT})); }
+  catch(e){ return false; }
+}
+function autoSave(){ writeSave(AUTO_KEY); }
+function latestSave(){
+  const a=readSave(AUTO_KEY), m=readSave(MANUAL_KEY);
+  if(a&&m) return ((m.t||0)>(a.t||0))?m:a;
+  return a||m;
+}
+function saveInfo(sv){
+  if(!sv||!sv.G) return "";
+  const g=sv.G, d=new Date(sv.t||Date.now()), p2=n=>(n<10?"0":"")+n;
+  return (g.day>0?("第 "+g.day+" 天"):"行前")+" · "+(g.loc||"—")+"　"+(d.getMonth()+1)+"/"+d.getDate()+" "+p2(d.getHours())+":"+p2(d.getMinutes());
+}
+/* 轻提示与确认框 */
+let toastTimer=null;
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2000);
+}
+function closeModal(){ document.getElementById("modal").style.display="none"; }
+function askModal(msg,btns){
+  document.getElementById("modalmsg").textContent=msg;
+  const box=document.getElementById("modalbtns"); box.innerHTML="";
+  btns.forEach(b=>{
+    const el=document.createElement("button");
+    el.textContent=b.t; if(b.pri) el.className="pri";
+    el.onclick=()=>{ closeModal(); if(b.fn) b.fn(); };
+    box.appendChild(el);
+  });
+  document.getElementById("modal").style.display="flex";
+}
+/* 标题页：有存档才显示"继续游戏" */
+function refreshTitle(){
+  const sv=latestSave();
+  const c=document.getElementById("contbtn"), m=document.getElementById("savemeta"), d=document.getElementById("delbtn");
+  if(!c) return;
+  if(sv){ c.style.display="inline-block"; d.style.display="inline-block"; m.style.display="block"; m.textContent="上次进度：" + saveInfo(sv); }
+  else{ c.style.display="none"; d.style.display="none"; m.style.display="none"; }
+}
+function applySave(sv){
+  if(!sv||!sv.G||!sv.G.stats){ toast("存档损坏，无法读取"); return false; }
+  audioInit();
+  G=sv.G; CHECKPOINT=sv.CP||null;
+  if(G.minTiwen===undefined) G.minTiwen=G.stats.tiwen;
+  ["title","achscreen","endscreen","shop","invpop","mappop"].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.style.display="none";
+  });
+  closeModal();
+  document.getElementById("panel").style.display="";
+  go(G.sceneId,{restore:true});
+  return true;
+}
+function continueGame(){
+  const sv=latestSave();
+  if(!sv){ toast("没有可用的存档"); refreshTitle(); return; }
+  applySave(sv);
+}
+function manualSave(){
+  if(!G){ toast("还没有开始游戏"); return; }
+  if(writeSave(MANUAL_KEY)) toast("已存档 · "+saveInfo(readSave(MANUAL_KEY)));
+  else toast("存档失败：浏览器存储不可用");
+}
+function manualLoad(){
+  const sv=readSave(MANUAL_KEY);
+  if(!sv){ toast("还没有手动存档"); return; }
+  askModal("读取手动存档？\n"+saveInfo(sv)+"\n当前未保存的进度会丢失。",
+    [{t:"读 档",pri:true,fn:()=>{ if(applySave(sv)) toast("已读档"); }},{t:"取 消"}]);
+}
+function restartAsk(){
+  askModal("重新开始？\n这一局的进度会被放弃（手动存档保留）。",
+    [{t:"重新开始",pri:true,fn:()=>startGame(true)},{t:"回到标题",fn:()=>backToTitle()},{t:"取 消"}]);
+}
+function deleteSaveAsk(){
+  askModal("删除全部存档？\n成就与结局图鉴会保留。",
+    [{t:"删 除",pri:true,fn:()=>{ lsDel(AUTO_KEY); lsDel(MANUAL_KEY); refreshTitle(); toast("存档已删除"); }},{t:"取 消"}]);
+}
 /* ===== 程序生成音效（风声/心跳/点击），无素材依赖 ===== */
 let AC=null, windGain=null, windFilter=null, sndMuted=false, hbTimer=null, windLfo=null;
 function audioInit(){
@@ -281,6 +404,12 @@ function toggleSnd(){
 }
 /* 跨局元数据（本次打开页面期间有效） */
 const META={runs:0,ach:{},endings:{}};
+function loadMeta(){
+  try{ const j=JSON.parse(lsGet(META_KEY)||"null");
+    if(j&&typeof j==="object"){ META.runs=j.runs||0; META.ach=j.ach||{}; META.endings=j.endings||{}; }
+  }catch(e){}
+}
+function saveMeta(){ lsSet(META_KEY, JSON.stringify(META)); }
 const TOTAL_ENDINGS=16;
 const ACH=[
  {id:"first",n:"第一步",d:"完成任意一局"},
@@ -330,9 +459,13 @@ function toggleAch(){
   el.style.display="flex";
 }
 function backToTitle(){
+  clearTimer();
+  closeModal();
   document.getElementById("endscreen").style.display="none";
+  document.getElementById("achscreen").style.display="none";
   document.getElementById("title").style.display="flex";
   G=null; CHECKPOINT=null;
+  refreshTitle();
 }
 
 function newState(){
@@ -365,12 +498,12 @@ function deathCheck(){
   return null;
 }
 /* 扎营检查点 */
-function checkpoint(){ CHECKPOINT = JSON.parse(JSON.stringify(G)); }
+function checkpoint(){ CHECKPOINT = JSON.parse(JSON.stringify(G)); autoSave(); }
 function loadCheckpoint(){
   if(!CHECKPOINT){ location.reload(); return; }
   G = JSON.parse(JSON.stringify(CHECKPOINT));
   document.getElementById("endscreen").style.display="none";
-  go(G.sceneId);
+  go(G.sceneId,{restore:true});
 }
 
 function updateHUD(){
@@ -406,7 +539,10 @@ function toggleInv(){
 function clearTimer(){ stopHeartbeat(); if(timerHandle){ clearInterval(timerHandle); timerHandle=null; }
   document.getElementById("timerwrap").style.display="none"; }
 
-function go(id){
+function go(id,opts){
+  const restore=!!(opts&&opts.restore);
+  const pend = restore ? G.pending : null;
+  if(G) G.pending=null;
   clearTimer();
   document.getElementById("invpop").style.display="none";
   const d=SC[id];
@@ -416,9 +552,11 @@ function go(id){
   if(d.loc) G.loc=d.loc;
   if(d.alt) G.alt=d.alt;
   if(d.weather) G.weather=d.weather;
-  if(d.onEnter) d.onEnter();
+  if(restore){ if(d.onRestore) d.onRestore(); }
+  else if(d.onEnter) d.onEnter();
   const dead=deathCheck();
   if(dead && !d.ending && !d.noDeath){ showEnding(dead); return; }
+  if(!d.ending) autoSave();
   /* 背景 */
   const img=document.getElementById("bgimg"), ph=document.getElementById("bgph");
   if(d.bg){
@@ -489,6 +627,7 @@ function go(id){
     };
     show();
   }
+  if(pend){ clearTimer(); G.pending=null; showResult(pend.r,pend.dest); }
   document.getElementById("panel").scrollTop=0;
 }
 function renderChoices(d,visible){
@@ -564,6 +703,7 @@ function chooseIt(c){
   if(r) showResult(r,dest); else go(dest);
 }
 function showResult(txt,dest){
+  if(G){ G.pending={r:txt,dest:dest}; autoSave(); }
   updateHUD();
   const st=document.getElementById("storytext");
   st.style.animation="none"; void st.offsetWidth; st.style.animation="";
@@ -571,7 +711,7 @@ function showResult(txt,dest){
   const box=document.getElementById("choices"); box.innerHTML="";
   const b=document.createElement("button");
   b.className="choice"; b.style.textAlign="center"; b.textContent="继 续";
-  b.onclick=()=>go(dest);
+  b.onclick=()=>{ if(G) G.pending=null; go(dest); };
   box.appendChild(b);
   document.getElementById("panel").scrollTop=0;
 }
@@ -657,10 +797,21 @@ function closeShop(){
   go("p_shopdone");
 }
 
-function startGame(){
+function startGame(force){
+  if(!force && latestSave()){
+    const sv=latestSave();
+    askModal("检测到已有进度：\n"+saveInfo(sv)+"\n开始新游戏会覆盖自动存档。",
+      [{t:"继续游戏",pri:true,fn:continueGame},{t:"新游戏",fn:()=>startGame(true)},{t:"取 消"}]);
+    return;
+  }
   audioInit();
   G=newState(); CHECKPOINT=null;
+  lsDel(AUTO_KEY);
+  closeModal();
   document.getElementById("achscreen").style.display="none";
+  document.getElementById("endscreen").style.display="none";
+  document.getElementById("shop").style.display="none";
+  document.getElementById("panel").style.display="";
   document.getElementById("title").style.display="none";
   go("p1");
 }
@@ -702,6 +853,7 @@ function showEnding(id){
   /* 结算与成就 */
   META.runs++; META.endings[id]=true;
   const newAch=achCheck(id,!!d.dead);
+  saveMeta();
   const achEl=document.getElementById("endach");
   achEl.innerHTML = newAch.length
     ? "<div style='color:var(--huang);letter-spacing:2px;margin-bottom:4px'>— 新成就解锁 —</div>"+newAch.map(a=>"<span class='ach new'>"+a.n+"</span>").join("")
@@ -778,7 +930,7 @@ choices:[{t:"开始采购物资",go:"p_shop"}]});
 
 scene("p_shop",{bg:"bg_xu_04_shop",ph:"linear-gradient(180deg,#3a3226,#1E2A3A)",loc:"塘口村 · 户外补给店",
 text:"（采购你的全部装备。预算有限——带得多冻不死，带得少走得动。）",
-onEnter:function(){ openShop(); },
+onEnter:function(){ openShop(); }, onRestore:function(){ openShop(); },
 choices:[]});
 
 scene("p_shopdone",{bg:"bg_xu_04_shop",por:"char_shopkeeper",ph:"linear-gradient(180deg,#3a3226,#1E2A3A)",loc:"塘口村 · 户外补给店",
@@ -1592,6 +1744,13 @@ scene("ev_xueying_b",{loc:"雪地尽头",fog:true,
 text:"脚印在石海边缘凭空消失了。\n不是被雪盖住——是消失。最后一个脚印很深，深得像那个人在这里用力蹬了一下地。\n四周的雾很安静。你突然不想知道答案了。",
 choices:[{t:"原路退回，快步离开这里",do:()=>chg({zhi:-8}),go:()=>G.evNext}]});
 
+
+/* ================= 启动 ================= */
+loadMeta();
+refreshTitle();
+window.addEventListener("beforeunload",function(){
+  if(G&&G.sceneId&&SC[G.sceneId]&&!SC[G.sceneId].ending) autoSave();
+});
 
 </script>
 </body>
