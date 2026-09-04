@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>穿越鳌太线（单机版）</title>
 <style>
 :root{
@@ -10,7 +10,7 @@
   --huang:#E3B23C; --yelan:#1E2A3A; --tailv:#7A8450;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
-body{background:#0e141c;color:var(--wubai);font-family:"Songti SC","Noto Serif SC",serif;overflow:hidden;height:100vh;}
+body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;font-family:"Songti SC","Noto Serif SC",serif;overflow:hidden;height:100vh;}
 #app{display:flex;height:100vh;}
 /* 左侧状态栏 */
 #hud{width:220px;background:rgba(20,28,40,.95);border-right:1px solid #2c3a4e;padding:16px 14px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;overflow-y:auto;}
@@ -326,7 +326,7 @@ function toggleAch(){
   document.getElementById("achmeta").textContent=
     "成就 "+Object.keys(META.ach).length+"/"+ACH.length+"　·　结局图鉴 "+Object.keys(META.endings).length+"/"+TOTAL_ENDINGS+"　·　已进行 "+META.runs+" 局";
   document.getElementById("achlist").innerHTML=ACH.map(a=>
-    "<div class='achrow"+(META.ach[a.id]?" got":"")+"'><b>"+(META.ach[a.id]?"★ ":"☆ ")+a.n+"</b>　<span>"+a.d+"</span></div>").join("");
+    "<div class='achrow"+(META.ach[a.id]?" got":"")+"'><b>"+(META.ach[a.id]?"● ":"○ ")+a.n+"</b>　<span>"+a.d+"</span></div>").join("");
   el.style.display="flex";
 }
 function backToTitle(){
@@ -481,7 +481,7 @@ function go(id){
       if(page*per>=lines.length){ renderChoices(d,visible); }
       else{
         const b=document.createElement("button");
-        b.className="choice"; b.style.textAlign="center"; b.textContent="▼";
+        b.className="choice"; b.style.textAlign="center"; b.textContent="继 续";
         b.onclick=()=>{ page++; show(); };
         box.appendChild(b);
       }
@@ -540,7 +540,7 @@ function toggleMap(){
     const isCur=today&&(cur.includes(s[0].slice(0,2))||s[0].includes(cur.slice(0,2)));
     let cls="stn"+(done?" done":"")+(isCur?" cur":(today&&!done?"":""))+(s[2]?" exit":"");
     let tag=s[2]?"（下撤口）":"";
-    return "<span class='"+cls+"'>"+(done?"✓ ":"")+(isCur?"▶ ":"")+s[0]+tag+"</span>";
+    return "<span class='"+cls+"'>"+(done?"· ":"")+(isCur?"● ":"")+s[0]+tag+"</span>";
   }).join("");
   p.style.display="block";
 }
@@ -570,7 +570,7 @@ function showResult(txt,dest){
   st.textContent=txt;
   const box=document.getElementById("choices"); box.innerHTML="";
   const b=document.createElement("button");
-  b.className="choice"; b.style.textAlign="center"; b.textContent="▶ 继续";
+  b.className="choice"; b.style.textAlign="center"; b.textContent="继 续";
   b.onclick=()=>go(dest);
   box.appendChild(b);
   document.getElementById("panel").scrollTop=0;
@@ -644,7 +644,7 @@ function shopWarn(){
   if(!has("bagDown")&&!has("bagCotton"))w.push("没有睡袋");
   if(foodCount()<5)w.push("口粮不足5天");
   if(!has("shell"))w.push("没有冲锋衣");
-  return w.length?("⚠ "+w.join("、")+"——老板娘皱着眉看你"):"";
+  return w.length?("注意："+w.join("、")+"——老板娘皱着眉看你"):"";
 }
 function buy(id){ const it=ITEMS[id]; if(G.money<it.price)return; G.money-=it.price; give(id); renderShop(); }
 function sell(id){ const it=ITEMS[id]; if(!(G.inv[id]>0))return; G.money+=it.price; take(id); renderShop(); }
@@ -702,7 +702,7 @@ function showEnding(id){
   const newAch=achCheck(id,!!d.dead);
   const achEl=document.getElementById("endach");
   achEl.innerHTML = newAch.length
-    ? "<div style='color:var(--huang);letter-spacing:2px;margin-bottom:4px'>— 新成就解锁 —</div>"+newAch.map(a=>"<span class='ach new'>★ "+a.n+"</span>").join("")
+    ? "<div style='color:var(--huang);letter-spacing:2px;margin-bottom:4px'>— 新成就解锁 —</div>"+newAch.map(a=>"<span class='ach new'>"+a.n+"</span>").join("")
     : "";
   document.getElementById("endstats").innerHTML=
     "<span>存活 <b>"+G.day+"</b> 天</span>"+
