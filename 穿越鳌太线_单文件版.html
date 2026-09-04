@@ -88,7 +88,7 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
 #invpop{display:none;position:absolute;left:230px;bottom:20px;background:rgba(20,28,40,.97);border:1px solid #3a4c63;border-radius:6px;padding:14px 18px;z-index:30;font-size:13px;max-width:340px;line-height:1.8;}
 /* 标题屏 & 结局 */
 .fullscreen{position:fixed;inset:0;z-index:40;background:#0b1017;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;}
-.fullscreen h1{font-size:42px;letter-spacing:14px;font-weight:normal;color:var(--wubai);margin-bottom:10px;}
+.fullscreen h1{font-size:52px;letter-spacing:16px;font-weight:normal;color:var(--wubai);margin-bottom:10px;}
 .fullscreen .sub{color:#8fa0b5;font-size:14px;letter-spacing:3px;margin-bottom:30px;}
 .fullscreen .warnbox{border:1px solid var(--hong);color:#c88880;font-size:13px;padding:12px 20px;max-width:560px;line-height:1.9;margin-bottom:30px;}
 .fullscreen button{background:none;border:1px solid var(--wubai);color:var(--wubai);padding:12px 40px;font-size:16px;letter-spacing:6px;cursor:pointer;font-family:inherit;border-radius:2px;margin:6px;}
@@ -133,10 +133,10 @@ body{background:#0e141c;color:var(--wubai);touch-action:manipulation;-webkit-tex
   #scenephoto{right:3%;bottom:3%;height:auto;width:31%;max-width:none;max-height:66%;}
   #porimg{height:62%;max-width:52%;}
   .fullscreen{padding:18px 16px;}
-  .fullscreen h1{font-size:38px;letter-spacing:9px;}
-  .fullscreen .sub{font-size:15px;margin-bottom:18px;}
-  .fullscreen .warnbox{font-size:13px;line-height:1.8;padding:12px 14px;margin-bottom:20px;}
-  .fullscreen button{padding:13px 34px;font-size:17px;}
+  .fullscreen h1{font-size:46px;letter-spacing:10px;}
+  .fullscreen .sub{font-size:17px;margin-bottom:22px;}
+  .fullscreen .warnbox{font-size:14px;line-height:1.9;padding:14px 16px;margin-bottom:24px;}
+  .fullscreen button{padding:14px 40px;font-size:19px;}
   #endscreen{padding-top:24px;}
   #endtitle{font-size:25px;letter-spacing:6px;}
   #invpop{left:10px;right:10px;bottom:10px;max-width:none;font-size:12px;}
@@ -619,6 +619,7 @@ function eat(hot){
 }
 
 function openShop(){
+  document.getElementById("panel").style.display="none";
   const el=document.getElementById("shop");
   el.style.display="block";
   renderShop();
@@ -650,6 +651,7 @@ function buy(id){ const it=ITEMS[id]; if(G.money<it.price)return; G.money-=it.pr
 function sell(id){ const it=ITEMS[id]; if(!(G.inv[id]>0))return; G.money+=it.price; take(id); renderShop(); }
 function closeShop(){
   calcKg();
+  document.getElementById("panel").style.display="";
   document.getElementById("shop").style.display="none";
   log("采购完成：负重"+G.kg.toFixed(1)+"kg，剩余¥"+G.money+"，口粮"+foodCount()+"天");
   go("p_shopdone");
